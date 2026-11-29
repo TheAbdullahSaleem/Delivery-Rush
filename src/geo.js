@@ -92,6 +92,7 @@ export class GeoBuilder {
     return this.add(g, x, y, z, w, h, d, color, 0, ry, 0);
   }
 
+  /** True until something has been added (check before building). */
   get empty() {
     return this.pos.length === 0;
   }
@@ -99,9 +100,19 @@ export class GeoBuilder {
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.norm, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    // Bytes are plenty for flat-shaded normals and colours, and halve the memory
+    // a phone has to hold for the city
+    const normals = new Int8Array(this.norm.length);
+    for (let i = 0; i < normals.length; i++) normals[i] = Math.round(this.norm[i] * 127);
+    const colors = new Uint8Array(this.col.length);
+    for (let i = 0; i < colors.length; i++) colors[i] = Math.round(Math.min(1, this.col[i]) * 255);
+    g.setAttribute('normal', new THREE.BufferAttribute(normals, 3, true));
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3, true));
     g.computeBoundingSphere();
+    // Release the build buffers
+    this.pos = [];
+    this.norm = [];
+    this.col = [];
     return g;
   }
 

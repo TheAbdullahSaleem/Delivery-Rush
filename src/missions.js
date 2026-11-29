@@ -213,6 +213,8 @@ export function createMissions(scene, city, emit) {
     state,
     tokens,
     refreshTokens,
+    /** Re-place the beams after jobs are changed from outside. */
+    refresh: syncMarkers,
 
     start(player, { freeRoam = false, capacity, armor }) {
       Object.assign(state, {

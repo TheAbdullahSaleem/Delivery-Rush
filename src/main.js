@@ -22,13 +22,24 @@ import { clamp, money } from './util.js';
 
 const STEP = 1 / 120;
 const QUALITY = {
-  low: { ratio: 1, shadows: 0, cars: 16 },
-  medium: { ratio: 1.5, shadows: 1024, cars: 23 },
-  high: { ratio: 2, shadows: 2048, cars: 30 },
+  low: { ratio: 1, pixels: 1.0e6, shadows: 0, cars: 16 },
+  medium: { ratio: 1.5, pixels: 2.1e6, shadows: 1024, cars: 23 },
+  high: { ratio: 2, pixels: 4.2e6, shadows: 2048, cars: 30 },
 };
 const TIMES = ['day', 'sunset', 'night'];
 
+function supportsFlexGap() {
+  const box = document.createElement('div');
+  box.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';
+  box.append(document.createElement('div'), document.createElement('div'));
+  document.body.append(box);
+  const supported = box.scrollHeight === 1;
+  box.remove();
+  return supported;
+}
+
 async function boot() {
+  document.body.classList.toggle('no-flexgap', !supportsFlexGap());
   await platform.init();
   platform.loadingStart();
   save.reload();
@@ -36,7 +47,9 @@ async function boot() {
   const canvas = document.getElementById('game');
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // Phones save a lot of memory without multisampling; their screens are dense anyway
+    const smallScreen = Math.min(window.screen.width, window.screen.height) < 820 && window.devicePixelRatio > 1.5;
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !smallScreen, powerPreference: 'high-performance' });
   } catch (error) {
     console.warn(error);
     ui.fail('This game needs WebGL. Enable hardware acceleration or try another browser.');
@@ -126,8 +139,10 @@ async function boot() {
 
   function applyQuality() {
     const q = QUALITY[qualityName()];
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio));
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    // Cap the total pixels drawn, so a big monitor cannot overwhelm a weak GPU
+    const area = Math.max(1, window.innerWidth * window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio, Math.sqrt(q.pixels / area)));
+    renderer.setSize(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), false);
     environment.setShadows(q.shadows);
     traffic.setDensity(q.cars);
   }
@@ -165,6 +180,7 @@ async function boot() {
 
   function refreshScreens() {
     platform.setPlaying(mode === 'playing' && !modals.length);
+    audio.setScene(mode === 'playing' ? 'drive' : mode === 'paused' ? 'paused' : 'menu');
     ui.show(...[baseScreen(), ...modals].filter(Boolean));
   }
 
@@ -384,11 +400,19 @@ async function boot() {
   }
 
   // ---------------- Input ----------------
-  function onKey(code) {
+  function setSound(muted) {
+    save.data.settings.muted = muted;
+    save.write();
+    audio.setMuted(muted);
+    ui.setSound(muted);
+  }
+
+  function onKey(code, event) {
     audio.unlock();
+    if (!coarse && event?.type === 'keydown') document.body.classList.remove('touch');
     if (code === 'KeyM') {
-      const muted = audio.toggleMute();
-      if (mode === 'playing') ui.toast(muted ? 'Sound off' : 'Sound on', 1.4);
+      setSound(!save.data.settings.muted);
+      if (mode === 'playing') ui.toast(save.data.settings.muted ? 'Sound off' : 'Sound on', 1.4);
     }
     if (code === 'Escape' || code === 'KeyP') {
       if (modals.length) closeModal();
@@ -426,6 +450,7 @@ async function boot() {
   }
 
   const actions = {
+    sound: () => setSound(!save.data.settings.muted),
     start: () => startShift(false),
     freeroam: () => startShift(true),
     garage: toGarage,
@@ -539,14 +564,32 @@ async function boot() {
     } else audio.resume();
   });
   window.addEventListener('blur', pause);
-  window.addEventListener('resize', resize);
+  // Mobile browsers report the new size late after rotating or hiding the address bar
+  let resizeTimer = 0;
+  const resizeSoon = () => {
+    resize();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 350);
+  };
+  window.addEventListener('resize', resizeSoon);
+  window.addEventListener('orientationchange', resizeSoon);
+  window.visualViewport?.addEventListener('resize', resizeSoon);
+  // iOS ignores the viewport tag, so stop pinch and double-tap zoom here
+  for (const type of ['gesturestart', 'gesturechange', 'dblclick']) {
+    document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+  }
   window.addEventListener('pagehide', () => {
     if (shiftOpen) commitShift();
   });
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     pause();
-    ui.toast('Graphics context lost. Reload the page if the view does not return.', 6);
+    save.write();
+    document.body.classList.add('context-lost');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    document.body.classList.remove('context-lost');
+    resize();
   });
 
   // ---------------- Simulation ----------------
@@ -716,7 +759,7 @@ async function boot() {
     }
   }
 
-  function frame(dt) {
+  function frame(dt, draw = true) {
     time += dt;
     const settings = save.data.settings;
     const frozen = mode === 'paused' || mode === 'results';
@@ -764,12 +807,14 @@ async function boot() {
     }
 
     environment.update(time, mode === 'menu' ? { x: 0, z: 0 } : player, rig.camera);
-    renderer.render(scene, rig.camera);
+    if (draw) renderer.render(scene, rig.camera);
     autoTune(dt);
   }
 
   // ---------------- Go ----------------
   audio.setVolumes(save.data.settings.sfx, save.data.settings.music);
+  audio.setMuted(save.data.settings.muted);
+  ui.setSound(save.data.settings.muted);
   resize();
   toMenu();
   rig.resize();
@@ -777,11 +822,17 @@ async function boot() {
 
   let last = performance.now();
   let frozen = false;
+  let reported = false;
   renderer.setAnimationLoop((now) => {
     if (frozen) return;
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
-    frame(dt);
+    try {
+      frame(dt);
+    } catch (error) {
+      if (!reported) console.error(error);
+      reported = true;
+    }
   });
   platform.watchMute((value) => audio.setPlatformMute(value));
   requestAnimationFrame(() => {
@@ -792,7 +843,7 @@ async function boot() {
   // Inspection hooks for automated tests (only with ?debug in the URL)
   if (new URLSearchParams(location.search).has('debug')) {
     window.__game = {
-      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide,
+      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio,
       get target() { return target; },
       freeze(value) { frozen = value; },
       step(dt) { frame(dt); },
@@ -801,7 +852,8 @@ async function boot() {
       get countdown() { return countdown; },
       /** Advance the simulation without waiting for real time. */
       advance(seconds) {
-        for (let t = 0; t < seconds; t += 1 / 60) frame(1 / 60);
+        // Only the final frame is drawn, so long simulations stay quick
+        for (let t = 0; t < seconds; t += 1 / 60) frame(1 / 60, t + 1 / 60 >= seconds);
       },
     };
   }

@@ -173,9 +173,9 @@ const autopilot = () => {
   };
 };
 
-/** Start a shift with a fixed random seed, ready to record. */
-const startSeeded = (page, seed) => page.evaluate((s) => {
-  let a = s;
+/** Start a shift and line up a short pickup and drop-off, so the clip shows a delivery. */
+const startStaged = (page) => page.evaluate(() => {
+  let a = 7;
   Math.random = () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
@@ -191,42 +191,22 @@ const startSeeded = (page, seed) => page.evaluate((s) => {
   for (let i = 0; i < 200; i++) g.step(1 / 60);
   document.getElementById('toast').style.display = 'none';
   document.getElementById('countdown').style.display = 'none';
-}, seed);
 
-/** Pick a seed whose run shows a pickup and a delivery early on, with few bumps. */
-async function chooseSeed() {
-  const page = await openGame(640, 360);
-  await page.evaluate(autopilot);
-  let best = null;
-  for (let seed = 1; seed <= 14; seed++) {
-    await startSeeded(page, seed);
-    const score = await page.evaluate((seconds) => {
-      const g = __game;
-      let pickup = null;
-      let deliveries = 0;
-      let slow = 0;
-      for (let f = 0; f < seconds * 30; f++) {
-        window.__drive(1 / 30);
-        g.step(1 / 30);
-        if (pickup === null && g.missions.state.carried.length) pickup = f / 30;
-        deliveries = g.missions.state.deliveries;
-        if (g.player.speed < 6 && f > 45) slow++;
-      }
-      for (const code of ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ShiftLeft']) window.dispatchEvent(new KeyboardEvent('keyup', { code }));
-      return deliveries * 12 + (pickup === null ? -20 : 8 - Math.min(8, pickup)) - slow / 15;
-    }, SECONDS);
-    await page.evaluate(() => document.querySelector('#pause-btn').click());
-    await page.evaluate(() => document.querySelector('#pause [data-action="end"]').click());
-    await page.evaluate(() => document.querySelector('#results [data-action="menu"]').click());
-    if (!best || score > best.score) best = { seed, score };
-    await page.reload();
-    await page.waitForFunction('window.__game && document.getElementById("loading").classList.contains("done")');
-    await page.evaluate(autopilot);
-  }
-  await page.close();
-  console.log('video run: seed', best.seed, 'score', best.score.toFixed(1));
-  return best.seed;
-}
+  const { player, missions, city, traffic, rig } = g;
+  const road = -90;
+  traffic.setDensity(12);
+  traffic.clearAround(road, -100, 70);
+  player.place(road - 3.4, -176, 0);
+  rig.snap(player, 0);
+  const onRoad = (from, to) => city.addresses.find((p) => Math.abs(p.x - road) < 4 && p.z > from && p.z < to);
+  const pickup = onRoad(-140, -100);
+  const drop = onRoad(-80, -40);
+  const job = missions.state.jobs[0];
+  Object.assign(job, { pickup, drop, distance: Math.abs(drop.z - pickup.z), type: 'standard', pay: 64 });
+  missions.state.jobs.length = 1;
+  missions.refresh();
+  g.step(1 / 60);
+});
 
 async function createEncoder(width, height) {
   const page = await browser.newPage();
@@ -268,13 +248,13 @@ async function createEncoder(width, height) {
   return page;
 }
 
-async function video(name, cssWidth, cssHeight, scale, coverFile, seed) {
+async function video(name, cssWidth, cssHeight, scale, coverFile) {
   const width = cssWidth * scale;
   const height = cssHeight * scale;
   const game = await openGame(cssWidth, cssHeight, scale);
   const encoder = await createEncoder(width, height);
   await game.evaluate(autopilot);
-  await startSeeded(game, seed);
+  await startStaged(game);
   await game.evaluate(() => {
     __game.renderer.setPixelRatio(window.devicePixelRatio);
     __game.renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -331,10 +311,9 @@ async function video(name, cssWidth, cssHeight, scale, coverFile, seed) {
   await encoder.close();
 }
 
-for (const spec of COVERS) await cover(spec);
+if (only !== 'videos') for (const spec of COVERS) await cover(spec);
 if (only !== 'covers') {
-  const seed = await chooseSeed();
-  await video('preview-landscape-1920x1080', 1280, 720, 1.5, join(out, 'cover-landscape-1920x1080.png'), seed);
-  await video('preview-portrait-1080x1620', 540, 810, 2, join(out, 'cover-portrait-800x1200.png'), seed);
+  await video('preview-landscape-1920x1080', 1280, 720, 1.5, join(out, 'cover-landscape-1920x1080.png'));
+  await video('preview-portrait-1080x1620', 540, 810, 2, join(out, 'cover-portrait-800x1200.png'));
 }
 await browser.close();

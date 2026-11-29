@@ -57,9 +57,9 @@ Spend your earnings on six vehicles, from a nimble scooter to a three-parcel tru
 
 ## Before you press submit
 
-- [ ] Play a few shifts by hand, with sound on.
+- [ ] Play a few shifts by hand with sound on. The audio levels have been measured but not judged by ear.
 - [ ] Open the upload's preview in Chrome and in Edge, in normal and fullscreen.
-- [ ] If you tick mobile support, try it on a real phone first. Touch has only been tested by emulation.
+- [ ] If you tick mobile support, try it on a real phone first. Phones and Safari have only been tested by emulation.
 - [ ] Watch both preview videos once from start to finish.
 - [ ] Search CrazyGames for the name "Delivery Rush" to make sure it doesn't clash with an existing title.
 - [ ] Answer any AI-use question in the form truthfully: the code, art and audio were produced with AI assistance.

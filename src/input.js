@@ -9,6 +9,15 @@ const KEYS = {
   boost: ['ShiftLeft', 'ShiftRight'],
 };
 
+/** Pointer capture is a nicety; some browsers throw if the touch already ended. */
+const capture = (element, id) => {
+  try {
+    element.setPointerCapture?.(id);
+  } catch {
+    // ignore
+  }
+};
+
 /** Merges keyboard and touch state into one set of driving controls. */
 export function createInput(handlers) {
   const held = new Set();
@@ -54,7 +63,7 @@ export function createInput(handlers) {
     };
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      btn.setPointerCapture?.(e.pointerId);
+      capture(btn, e.pointerId);
       pointers.add(e.pointerId);
       update();
       if (name === 'horn') handlers.press('KeyH', e);
@@ -80,7 +89,7 @@ export function createInput(handlers) {
   pad.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     steerPointer = e.pointerId;
-    pad.setPointerCapture?.(e.pointerId);
+    capture(pad, e.pointerId);
     steerTo(e);
   });
   pad.addEventListener('pointermove', (e) => {

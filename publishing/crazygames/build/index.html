@@ -31,6 +31,8 @@
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 2 11.5h3V21h5v-6h4v6h5v-9.5h3z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M4 12.5l5.5 5.5L20 6.5"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a5 5 0 0 1 5 5v3h2v12H5V10h2V7a5 5 0 0 1 5-5zm0 3a2 2 0 0 0-2 2v3h4V7a2 2 0 0 0-2-2z"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9.5 9.5 0 0 1 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M16 9l6 6M22 9l-6 6"/></symbol>
     <!-- Logo mark: a parcel in a hurry -->
     <symbol id="i-parcel" viewBox="0 0 64 44"><g stroke="#1d2733" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M2 14h12M6 23h10M3 32h11" fill="none" stroke="#fff"/><path d="M23 11l17-8 21 8-17 8z" fill="#f0b96c"/><path d="M23 11v21l21 9V19z" fill="#d99a4e"/><path d="M44 19v22l17-10V11z" fill="#b97b36"/><path d="M32 7l20 8v10" fill="none" stroke="#fff3d9"/></g></symbol>
   </svg>
@@ -54,6 +56,7 @@
         <div class="chip money"><svg class="i"><use href="#i-coin"/></svg><span data-bind="bank">$0</span></div>
       </div>
       <div class="menu-icons">
+        <button class="btn square sound-toggle" data-action="sound" aria-label="Sound on or off" title="Sound (M)"><svg class="i snd-on"><use href="#i-sound"/></svg><svg class="i snd-off"><use href="#i-mute"/></svg></button>
         <button class="btn square" data-action="howto" aria-label="How to play" title="How to play"><svg class="i"><use href="#i-help"/></svg></button>
         <button class="btn square" data-action="settings" aria-label="Settings" title="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
       </div>
@@ -157,6 +160,7 @@
       <div class="row">
         <button class="btn" data-action="howto"><svg class="i"><use href="#i-help"/></svg>Help</button>
         <button class="btn" data-action="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+        <button class="btn square sound-toggle" data-action="sound" aria-label="Sound on or off" title="Sound (M)"><svg class="i snd-on"><use href="#i-sound"/></svg><svg class="i snd-off"><use href="#i-mute"/></svg></button>
       </div>
       <button class="btn red" data-action="end"><svg class="i"><use href="#i-exit"/></svg>Quit shift</button>
     </div>
@@ -180,10 +184,12 @@
         <div class="bar"><i data-bind="xpbar"></i></div>
         <p id="r-unlock" class="hint"></p>
       </div>
-      <button class="btn primary" data-action="again"><svg class="i"><use href="#i-redo"/></svg>Play again</button>
-      <div class="row">
-        <button class="btn green" data-action="garage"><svg class="i"><use href="#i-wrench"/></svg>Garage</button>
-        <button class="btn" data-action="menu"><svg class="i"><use href="#i-home"/></svg>Menu</button>
+      <div class="r-actions">
+        <button class="btn primary" data-action="again"><svg class="i"><use href="#i-redo"/></svg>Play again</button>
+        <div class="row">
+          <button class="btn green" data-action="garage"><svg class="i"><use href="#i-wrench"/></svg>Garage</button>
+          <button class="btn" data-action="menu"><svg class="i"><use href="#i-home"/></svg>Menu</button>
+        </div>
       </div>
     </div>
   </section>
@@ -255,6 +261,7 @@
     </div>
   </section>
 
+  <div id="lost">Restoring graphics… if this stays, reload the page.</div>
   <noscript><p class="fatal">Delivery Rush 3D needs JavaScript.</p></noscript>
   <script src="dist/game.js"></script>
 </body>

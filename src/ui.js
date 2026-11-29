@@ -213,6 +213,10 @@ export function createUI() {
       }
     },
 
+    setSound(muted) {
+      document.body.classList.toggle('muted', muted);
+    },
+
     keyHint(on) {
       $('keyhint').classList.toggle('show', on);
     },

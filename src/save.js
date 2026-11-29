@@ -15,7 +15,7 @@ function defaults() {
     paint: Object.fromEntries(VEHICLES.map((v, i) => [v.id, i % PAINTS.length])),
     tokens: [],
     stats: { deliveries: 0, shifts: 0, bestEarnings: 0, bestCombo: 0, bestDeliveries: 0, distance: 0 },
-    settings: { sfx: 0.8, music: 0.45, quality: 'auto', time: 'auto', camera: 0, shake: true },
+    settings: { sfx: 0.8, music: 0.45, quality: 'auto', time: 'auto', camera: 0, shake: true, muted: false },
   };
 }
 
@@ -49,6 +49,7 @@ function sanitize(raw) {
   if (['auto', 'day', 'sunset', 'night'].includes(s.time)) d.settings.time = s.time;
   d.settings.camera = Math.floor(num(s.camera, 0, 0, 2));
   if (typeof s.shake === 'boolean') d.settings.shake = s.shake;
+  if (typeof s.muted === 'boolean') d.settings.muted = s.muted;
   return d;
 }
 

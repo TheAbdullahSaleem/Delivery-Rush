@@ -12,6 +12,10 @@ An arcade delivery driving game in a low-poly island city, built with Three.js, 
 
 The upload build, cover images, preview videos and form text are in [`publishing/crazygames/`](publishing/crazygames/). Start with [SUBMISSION.md](publishing/crazygames/SUBMISSION.md).
 
+## Browser support
+
+Current Chrome, Edge, Firefox and Safari on desktop, phones and tablets. The game uses WebGL 2 where available and falls back to WebGL 1 on older hardware. `npm run test:compat` checks Chromium, Firefox and WebKit (Safari's engine) across 18 screen sizes; real phones still need a hands-on check.
+
 ## Controls
 
 | Action | Keyboard | Touch |
@@ -43,6 +47,8 @@ npm run dev          # rebuild on save
 npm run build        # minified bundle in dist/
 npm test             # play through the game in headless Edge or Chrome
 npm run test:portal  # CrazyGames SDK events and iframe sizes
+npm run test:compat  # Chromium, Firefox and WebKit (first: npx playwright install firefox webkit)
+npm run test:audio   # every sound is audible and nothing clips
 npm run package      # CrazyGames upload folder and zip
 npm run media        # cover images and preview videos
 ```
