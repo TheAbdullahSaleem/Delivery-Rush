@@ -311,9 +311,36 @@ async function video(name, cssWidth, cssHeight, scale, coverFile) {
   await encoder.close();
 }
 
-if (only !== 'videos') for (const spec of COVERS) await cover(spec);
-if (only !== 'covers') {
-  await video('preview-landscape-1920x1080', 1280, 720, 1.5, join(out, 'cover-landscape-1920x1080.png'));
-  await video('preview-portrait-1080x1620', 540, 810, 2, join(out, 'cover-portrait-800x1200.png'));
+/** Plays the staged route without recording: a quick check of what the clip will show. */
+async function dryRun() {
+  const game = await openGame(1280, 720);
+  await game.evaluate(autopilot);
+  await startStaged(game);
+  const events = await game.evaluate((frames, dt) => {
+    const seen = [];
+    let carried = 0;
+    let delivered = 0;
+    for (let f = 0; f < frames; f++) {
+      window.__drive(dt);
+      __game.step(dt);
+      const s = __game.missions.state;
+      if (s.deliveries > delivered) seen.push(`delivery at ${(f * dt).toFixed(1)}s`);
+      else if (s.carried.length > carried) seen.push(`pickup at ${(f * dt).toFixed(1)}s`);
+      carried = s.carried.length;
+      delivered = s.deliveries;
+    }
+    return seen;
+  }, FPS * SECONDS - FPS / 2, 1 / FPS);
+  console.log('staged run:', events.join(', ') || 'nothing happened');
+  await game.close();
+}
+
+if (only === 'dry') await dryRun();
+else {
+  if (only !== 'videos') for (const spec of COVERS) await cover(spec);
+  if (only !== 'covers') {
+    await video('preview-landscape-1920x1080', 1280, 720, 1.5, join(out, 'cover-landscape-1920x1080.png'));
+    await video('preview-portrait-1080x1620', 540, 810, 2, join(out, 'cover-portrait-800x1200.png'));
+  }
 }
 await browser.close();
