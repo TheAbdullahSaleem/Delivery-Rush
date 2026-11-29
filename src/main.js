@@ -13,9 +13,11 @@ import { createEnvironment } from './environment.js';
 import { Player, surfaceHeight } from './player.js';
 import { createTraffic } from './traffic.js';
 import { createMissions } from './missions.js';
-import { createMinimap, findRoute, routeLookAhead } from './minimap.js';
+import { createMinimap, findRoute } from './minimap.js';
 import { createParticles, createSkidMarks } from './effects.js';
 import { createCameraRig } from './camera.js';
+import { createGuide } from './guide.js';
+import { platform } from './platform.js';
 import { clamp, money } from './util.js';
 
 const STEP = 1 / 120;
@@ -26,7 +28,10 @@ const QUALITY = {
 };
 const TIMES = ['day', 'sunset', 'night'];
 
-function boot() {
+async function boot() {
+  await platform.init();
+  platform.loadingStart();
+  save.reload();
   const ui = createUI();
   const canvas = document.getElementById('game');
   let renderer;
@@ -53,25 +58,7 @@ function boot() {
   const minimap = createMinimap(document.getElementById('minimap'), city);
   const missions = createMissions(scene, city, onMissionEvent);
 
-  // Guidance arrow above the vehicle
-  const pivot = new THREE.Group(); // tilts the arrow face toward the camera
-  const arrow = new THREE.Group();
-  {
-    const shape = new THREE.Shape([
-      new THREE.Vector2(0, 1), new THREE.Vector2(0.85, 0), new THREE.Vector2(0.32, 0),
-      new THREE.Vector2(0.32, -0.85), new THREE.Vector2(-0.32, -0.85), new THREE.Vector2(-0.32, 0),
-      new THREE.Vector2(-0.85, 0),
-    ]);
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.24, bevelEnabled: false }).rotateX(Math.PI / 2);
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshPhongMaterial({ color: 0xffc93c, emissive: 0x664400 }));
-    const outline = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x1a1f3d, side: THREE.BackSide }));
-    outline.scale.set(1.16, 1.5, 1.16);
-    arrow.add(outline, mesh);
-    arrow.userData.material = mesh.material;
-    arrow.visible = false;
-    pivot.add(arrow);
-    scene.add(pivot);
-  }
+  const guide = createGuide(scene);
 
   // Soft headlight pool on the road at night
   const headlight = (() => {
@@ -116,8 +103,12 @@ function boot() {
   let autoTier = null;
   let slowTime = 0;
   let frameAvg = 1 / 60;
+  let hintTime = 0;
 
-  const coarse = matchMedia('(pointer: coarse)').matches;
+  // Prefer the site's device information; otherwise ask about the main pointer
+  const coarse = platform.device
+    ? platform.device !== 'desktop'
+    : matchMedia('(pointer: coarse)').matches;
   if (coarse) document.body.classList.add('touch');
   window.addEventListener('touchstart', () => document.body.classList.add('touch'), { passive: true });
 
@@ -173,6 +164,7 @@ function boot() {
   }
 
   function refreshScreens() {
+    platform.setPlaying(mode === 'playing' && !modals.length);
     ui.show(...[baseScreen(), ...modals].filter(Boolean));
   }
 
@@ -245,14 +237,16 @@ function boot() {
     ui.setDriving(true);
     refreshScreens();
     countdown = free ? 0 : 3;
+    hintTime = !coarse && save.data.stats.shifts < 2 ? 11 : 0;
+    ui.keyHint(hintTime > 0);
     countdownShown = 0;
     route = null;
     routeTimer = 0;
     accumulator = 0;
     ui.toast(
       free
-        ? 'No clock this time. Wander, deliver if you feel like it, look for stars.'
-        : 'First parcel is waiting. Drive into the beam.',
+        ? 'Free drive: no timer. Explore and find the stars.'
+        : 'Drive into a beam to pick up a parcel.',
       4,
     );
   }
@@ -293,6 +287,7 @@ function boot() {
 
   function endShift(ended) {
     const isBest = commitShift();
+    if (isBest && missions.state.deliveries >= 3) platform.happytime();
     mode = 'results';
     modals.length = 0;
     input.releaseAll();
@@ -314,8 +309,9 @@ function boot() {
     const after = levelFromXp(save.data.xp);
     if (after > before) {
       audio.levelUp();
+      platform.happytime();
       const unlocked = VEHICLES.find((v) => v.level === after);
-      ui.toast(`You hit level ${after}.${unlocked ? ` The ${unlocked.name} is in the garage now.` : ''}`, 4);
+      ui.toast(`Level ${after}!${unlocked ? ` ${unlocked.name} unlocked in the garage.` : ''}`, 4);
     }
   }
 
@@ -334,6 +330,7 @@ function boot() {
         save.data.stats.deliveries++;
         earn(data.total);
         audio.deliver(data.combo);
+        ui.coins(Math.min(10, 3 + data.combo));
         particles.burst(data.job.drop.x, 1.5, data.job.drop.z, [0x47e27a, 0xffc93c, 0xff4fa3, 0x35d6ff], 80);
         player.setParcels(missions.state.carried.length);
         rig.addShake(0.3);
@@ -342,7 +339,7 @@ function boot() {
         if (data.tip) details.push(`Speed tip ${money(data.tip)}`);
         if (data.condition < 0.75) details.push(`Damaged ${Math.round(data.condition * 100)}%`);
         if (data.bonusTime) details.push(`+${data.bonusTime}s`);
-        ui.popup(`+${money(data.total)}`, details.join(', ') || 'Delivered');
+        ui.popup(`+${money(data.total)}`, details.join(' · ') || 'Delivered!');
         flashTimer();
         routeTimer = 0;
         break;
@@ -352,7 +349,7 @@ function boot() {
         audio.star();
         particles.burst(data.x, 1.6, data.z, [0xffd23f, 0xfff3b0], 45, 0.8);
         ui.popup(
-          data.all ? 'Every star found!' : `Star ${data.found} of ${data.total}`,
+          data.all ? 'All stars found!' : `Star ${data.found} of ${data.total}`,
           `+${money(data.value)}${freeRoam ? '' : ', +3s'}`, !data.all,
         );
         break;
@@ -382,7 +379,7 @@ function boot() {
     if (save.data.settings.shake) rig.addShake(clamp(impact.speed * 0.035, 0.1, 0.9));
     const loss = missions.damage(impact.speed);
     if (impact.speed > 10) ui.hurt();
-    if (loss > 0.04) ui.popup('Careful!', `That parcel took a ${Math.round(loss * 100)}% knock`, true);
+    if (loss > 0.04) ui.popup('Careful!', `Parcel damaged ${Math.round(loss * 100)}%`, true);
     if (impact.speed > 6) navigator.vibrate?.(Math.min(90, impact.speed * 4));
   }
 
@@ -510,7 +507,7 @@ function boot() {
     const button = e.target.closest('.btn, .tab');
     if (button && !button.contains(e.relatedTarget) && e.pointerType === 'mouse') audio.hover();
   });
-  window.addEventListener('pointerdown', () => audio.unlock());
+  for (const type of ['pointerdown', 'touchend']) window.addEventListener(type, () => audio.unlock());
   window.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const bindSetting = (id, key, read) => {
@@ -561,7 +558,7 @@ function boot() {
     const fz = Math.cos(player.heading);
     const slip = Math.abs(player.lateralSpeed);
     const skidding = (player.drifting || (controls.handbrake && player.speed > 8) ||
-      (player.braking && player.speed > 18)) && countdown <= 0;
+      (player.braking && player.speed > 13)) && countdown <= 0;
 
     const rear = model.wheels.filter((w) => !w.front);
     rear.forEach((wheel, i) => {
@@ -611,6 +608,11 @@ function boot() {
       controls = NO_INPUT;
     }
 
+    if (hintTime > 0) {
+      hintTime -= dt;
+      if (hintTime <= 0) ui.keyHint(false);
+    }
+
     // Fixed-step physics keeps handling identical at any frame rate
     accumulator = Math.min(accumulator + dt, 0.1);
     let wall = null;
@@ -639,7 +641,7 @@ function boot() {
       earn(amount);
       audio.nearMiss();
       player.boost = Math.min(1, player.boost + 0.18);
-      ui.popup('Close one!', `+${money(amount)} and some nitro`, true);
+      ui.popup('Near miss', `+${money(amount)}`, true);
     }
 
     const knocked = props.collide(
@@ -687,20 +689,17 @@ function boot() {
     audio.setIntensity(!freeRoam && missions.state.timeLeft < 15 ? 1 : 0);
   }
 
-  function updateArrow() {
-    const show = mode === 'playing' && target && route && target.distance > 9;
-    arrow.visible = Boolean(show);
-    if (!show) return;
-    const [x, z] = routeLookAhead(route, 16);
-    const height = Math.max(4, player.vehicle.length * 0.55 + 2.2);
-    pivot.position.set(player.x, height + 0.4 + Math.sin(time * 4) * 0.12, player.z);
-    // The shape points along +Z once laid flat
-    pivot.rotation.set(save.data.settings.camera === 2 ? 0 : -0.6, rig.heading, 0, 'YXZ');
-    arrow.rotation.y = Math.atan2(x - player.x, z - player.z) - rig.heading;
-    arrow.scale.setScalar(save.data.settings.camera === 2 ? 1.9 : 0.85);
-    const color = target.drop ? 0x47e27a : JOB_TYPES[target.job.type].color;
-    arrow.userData.material.color.setHex(color);
-    arrow.userData.material.emissive.setHex(color).multiplyScalar(0.35);
+  function updateGuide(dt) {
+    if (mode !== 'playing' && mode !== 'paused') return guide.hide();
+    if (mode === 'paused') return;
+    guide.update(dt, {
+      player,
+      target,
+      tint: target?.drop ? 0x47e27a : JOB_TYPES[target?.job.type]?.color ?? 0xffc531,
+      cameraHeading: rig.heading,
+      topDown: save.data.settings.camera === 2,
+      time,
+    });
   }
 
   // Keep an eye on frame rate and step quality down on slower machines
@@ -754,7 +753,7 @@ function boot() {
       }
     }
     ui.speedLines(mode === 'playing' && player.boosting ? 0.8 : 0);
-    updateArrow();
+    updateGuide(dt);
 
     if (headlight.visible) {
       const reach = player.vehicle.length / 2 + 6;
@@ -777,17 +776,26 @@ function boot() {
   renderer.compile(scene, rig.camera);
 
   let last = performance.now();
+  let frozen = false;
   renderer.setAnimationLoop((now) => {
+    if (frozen) return;
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     frame(dt);
   });
-  requestAnimationFrame(() => ui.loaded());
+  platform.watchMute((value) => audio.setPlatformMute(value));
+  requestAnimationFrame(() => {
+    ui.loaded();
+    platform.loadingStop();
+  });
 
   // Inspection hooks for automated tests (only with ?debug in the URL)
   if (new URLSearchParams(location.search).has('debug')) {
     window.__game = {
-      player, missions, traffic, city, save, renderer, scene, rig, props, environment,
+      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide,
+      get target() { return target; },
+      freeze(value) { frozen = value; },
+      step(dt) { frame(dt); },
       get route() { return route; },
       get mode() { return mode; },
       get countdown() { return countdown; },
@@ -799,10 +807,8 @@ function boot() {
   }
 }
 
-try {
-  boot();
-} catch (error) {
+boot().catch((error) => {
   console.error(error);
   const text = document.getElementById('loading-text');
   if (text) text.textContent = `Something went wrong while loading: ${error.message}`;
-}
+});

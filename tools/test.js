@@ -174,6 +174,22 @@ const ram = await g(`(() => {
 })()`);
 check(ram.runs > 40 && ram.hits > 20 && ram.inside === 0, 'no tunnelling through walls', JSON.stringify(ram));
 
+// ---- The arrow aims straight at the destination, wherever the car faces ----
+const aim = await g(`(() => {
+  let worst = 0;
+  for (const [x, z, h] of [[-93.4, -60, 0], [26.6, 90, 2], [146.6, -150, -2.5]]) {
+    __game.player.place(x, z, h);
+    __game.advance(0.8);
+    const { spot } = __game.target;
+    const d = Math.atan2(spot.x - __game.player.x, spot.z - __game.player.z) - __game.guide.heading;
+    worst = Math.max(worst, Math.abs(Math.atan2(Math.sin(d), Math.cos(d))));
+  }
+  return worst;
+})()`);
+check(aim < 0.05, 'arrow points directly at the destination', `${aim.toFixed(3)} rad off`);
+const top = await g('__game.player.stats.speed');
+check(top < 19, 'starter car has the slower top speed', `${Math.round(top * 4.2)} km/h`);
+
 // ---- Delivery loop ----
 await g('__game.player.place(0, 150, 1.57)');
 const goTo = (where) => g(`(() => {
@@ -336,7 +352,7 @@ const auto = await g(`(() => {
       }
       const d = Math.atan2(aim[0] - player.x, aim[1] - player.z) - player.heading;
       const turn = Math.atan2(Math.sin(d), Math.cos(d));
-      const limit = Math.abs(turn) > 0.35 ? 11 : 21;
+      const limit = Math.abs(turn) > 0.35 ? 9 : 16;
       key('KeyA', turn > 0.08);
       key('KeyD', turn < -0.08);
       key('KeyW', player.forwardSpeed < limit);

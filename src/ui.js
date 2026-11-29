@@ -8,6 +8,9 @@ import { money, clock, clamp } from './util.js';
 
 const $ = (id) => document.getElementById(id);
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+const icon = (name, extra = '') => `<svg class="i ${extra}"><use href="#i-${name}"/></svg>`;
+/** Deliveries needed for one, two and three stars. */
+const STAR_GOALS = [3, 7, 12];
 
 export function createUI() {
   const screens = [...document.querySelectorAll('.screen')];
@@ -64,7 +67,7 @@ export function createUI() {
 
       $('vehicle-tabs').innerHTML = VEHICLES.map((x) => {
         const has = d.owned.includes(x.id);
-        const status = d.selected === x.id ? 'Your ride' : has ? 'Owned' : level < x.level ? `Level ${x.level}` : money(x.price);
+        const status = d.selected === x.id ? `${icon('check')}Driving` : has ? 'Owned' : level < x.level ? `${icon('lock')}Level ${x.level}` : money(x.price);
         return `<button class="tab ${x.id === v.id ? 'active' : ''} ${has ? 'owned' : ''}" data-action="view-vehicle" data-id="${x.id}">${x.name}<small>${status}</small></button>`;
       }).join('');
 
@@ -72,7 +75,7 @@ export function createUI() {
       $('v-blurb').textContent = v.blurb;
       const s = vehicleStats(v, up);
       const bars = [
-        ['Top speed', s.speed / 51], ['Acceleration', s.accel / 38], ['Handling', (s.turn - 1.5) / 2.3],
+        ['Top speed', s.speed / 37], ['Acceleration', s.accel / 29], ['Handling', (s.turn - 1.5) / 2.3],
         ['Toughness', s.armor / 4.2], ['Nitro', s.boostTime / 5.6], [`Cargo × ${s.cargo}`, s.cargo / 5],
       ];
       $('v-stats').innerHTML = bars.map(([name, value]) =>
@@ -82,27 +85,27 @@ export function createUI() {
         `<button class="swatch ${d.paint[v.id] === i ? 'active' : ''}" style="background:${hex(c)}" data-action="paint" data-id="${i}" aria-label="Paint colour ${i + 1}"></button>`).join('');
 
       $('v-upgrades').innerHTML = !owned
-        ? '<p class="hint">Buy it first, then you can upgrade it.</p>'
+        ? '<p class="hint">Buy this vehicle to upgrade it.</p>'
         : UPGRADES.map((u) => {
             const lv = up[u.id];
             const maxed = lv >= u.max;
             const cost = maxed ? 0 : upgradeCost(v, u, lv);
             const pips = Array.from({ length: u.max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
             return `<div class="upgrade"><div class="grow"><b>${u.name}</b><div class="hint">${u.desc}</div><div class="pips">${pips}</div></div>
-              <button class="btn small ${!maxed && d.money >= cost ? 'primary' : ''}" data-action="upgrade" data-id="${u.id}" ${maxed || d.money < cost ? 'disabled' : ''}>${maxed ? 'MAX' : money(cost)}</button></div>`;
+              <button class="btn ${!maxed && d.money >= cost ? 'primary' : ''}" data-action="upgrade" data-id="${u.id}" ${maxed || d.money < cost ? 'disabled' : ''}>${maxed ? 'Max' : money(cost)}</button></div>`;
           }).join('');
 
       const action = $('v-action');
       action.disabled = false;
       if (d.selected === v.id) {
-        action.textContent = 'Your ride';
+        action.textContent = 'Selected';
         action.disabled = true;
-      } else if (owned) action.textContent = 'Drive this one';
+      } else if (owned) action.textContent = 'Select';
       else if (level < v.level) {
-        action.textContent = `Needs level ${v.level}`;
+        action.textContent = `Level ${v.level} needed`;
         action.disabled = true;
       } else {
-        action.textContent = `Buy for ${money(v.price)}`;
+        action.textContent = `Buy ${money(v.price)}`;
         action.disabled = d.money < v.price;
       }
       this.refreshCareer();
@@ -119,11 +122,19 @@ export function createUI() {
       $('combo').classList.remove('show');
       $('hud-timer').classList.remove('low', 'gain');
       $('hud-timer').style.display = freeRoam ? 'none' : '';
+      $('goal').style.display = freeRoam ? 'none' : '';
+      $('coins').innerHTML = '';
     },
 
     hud(state, player, target) {
       set('hud-money', money(state.earnings));
-      set('hud-count', `${state.deliveries} delivered, ${state.carried.length} of ${state.capacity} on board`);
+      // Star goal: how many earned and how far to the next one
+      const earned = STAR_GOALS.filter((n) => state.deliveries >= n).length;
+      if (cache.get('stars') !== earned) {
+        cache.set('stars', earned);
+        $('goal').querySelectorAll('.i').forEach((el, i) => el.classList.toggle('on', i < earned));
+      }
+      set('hud-count', earned < 3 ? `${state.deliveries}/${STAR_GOALS[earned]}` : String(state.deliveries));
       if (!state.freeRoam) {
         set('hud-time', clock(state.timeLeft));
         $('hud-timer').classList.toggle('low', state.active && state.timeLeft < 11);
@@ -135,7 +146,7 @@ export function createUI() {
       $('combo').classList.toggle('show', showCombo);
       if (showCombo) {
         const next = comboMultiplier(state.combo + 1);
-        set('combo-text', `Combo ${state.combo}, next pays ×${next.toFixed(1)}`);
+        set('combo-text', `Combo ${state.combo} · ×${next.toFixed(1)}`);
         set('combo-bar', `${(state.comboTime / COMBO_WINDOW) * 100}%`, 'width');
       }
 
@@ -150,9 +161,9 @@ export function createUI() {
         ordersKey = key;
         $('orders').innerHTML = state.carried.map((c) => {
           const t = JOB_TYPES[c.job.type];
-          return `<div class="order" style="border-color:${t.css}" data-job="${c.job.id}">
-            <div class="row"><span>${c.job.drop.name}</span><b class="gold">${money(c.job.pay)}</b></div>
-            <small></small><div class="bar"><i></i></div></div>`;
+          return `<div class="order" data-job="${c.job.id}"><svg class="i" style="color:${t.css}"><use href="#i-box"/></svg>
+            <div class="grow"><div class="row"><span>${c.job.drop.name}</span><b>${money(c.job.pay)}</b></div>
+            <small></small><div class="bar"><i></i></div></div></div>`;
         }).join('');
       }
       const cards = $('orders').children;
@@ -160,12 +171,12 @@ export function createUI() {
         const card = cards[i];
         if (!card) return;
         const left = c.par - c.age;
-        const tag = `${JOB_TYPES[c.job.type].label}, ${left > 0 ? `tip for ${Math.ceil(left)}s` : 'no tip'}, ${Math.round(c.condition * 100)}% ok`;
+        const tag = `${JOB_TYPES[c.job.type].label} · ${left > 0 ? `tip ${Math.ceil(left)}s` : 'no tip'} · ${Math.round(c.condition * 100)}%`;
         const small = card.querySelector('small');
         if (small.textContent !== tag) small.textContent = tag;
-        const bar = card.querySelector('i');
+        const bar = card.querySelector('.bar > i');
         bar.style.width = `${c.condition * 100}%`;
-        bar.style.background = c.condition > 0.6 ? 'var(--green)' : c.condition > 0.3 ? 'var(--gold)' : 'var(--red)';
+        bar.style.background = c.condition > 0.6 ? '#8fe394' : c.condition > 0.3 ? 'var(--yellow)' : 'var(--red)';
       });
     },
 
@@ -202,6 +213,33 @@ export function createUI() {
       }
     },
 
+    keyHint(on) {
+      $('keyhint').classList.toggle('show', on);
+    },
+
+    /** Coins burst from the middle of the screen and fly into the money counter. */
+    coins(count) {
+      const host = $('coins');
+      const goal = $('hud-money').getBoundingClientRect();
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.innerHTML = '<svg class="coin"><use href="#i-coin"/></svg>';
+        const coin = el.firstChild;
+        host.append(coin);
+        const x = window.innerWidth / 2 + (Math.random() - 0.5) * 160;
+        const y = window.innerHeight * 0.45 + (Math.random() - 0.5) * 100;
+        const flight = coin.animate(
+          [
+            { transform: `translate(${window.innerWidth / 2}px, ${window.innerHeight * 0.55}px) scale(0.4)` },
+            { transform: `translate(${x}px, ${y}px) scale(1.15)`, offset: 0.35 },
+            { transform: `translate(${goal.left}px, ${goal.top}px) scale(0.7)` },
+          ],
+          { duration: 650 + i * 45, easing: 'cubic-bezier(0.4, 0, 0.7, 1)', fill: 'both' },
+        );
+        flight.onfinish = () => coin.remove();
+      }
+    },
+
     bumpMoney() {
       const el = $('hud-money').parentElement;
       el.classList.remove('bump');
@@ -226,10 +264,10 @@ export function createUI() {
     // ---------------- Results ----------------
     results(state, { isBest, levelBefore, ended }) {
       const level = levelFromXp(save.data.xp);
-      $('r-title').textContent = state.freeRoam ? 'Nice drive' : ended ? 'Clocked out' : "Time's up";
-      const rating = state.deliveries >= 12 ? 3 : state.deliveries >= 7 ? 2 : state.deliveries >= 3 ? 1 : 0;
+      $('r-title').textContent = state.freeRoam ? 'Drive over' : ended ? 'Shift over' : "Time's up!";
+      const rating = STAR_GOALS.filter((n) => state.deliveries >= n).length;
       $('r-rating').innerHTML = [0, 1, 2]
-        .map((i) => `<i class="${i < rating ? 'on' : ''}" style="animation-delay:${0.25 + i * 0.22}s">★</i>`).join('');
+        .map((i) => `<svg class="i ${i < rating ? 'on' : ''}" style="animation-delay:${0.25 + i * 0.22}s"><use href="#i-star"/></svg>`).join('');
       $('r-rating').title = 'Stars at 3, 7 and 12 deliveries';
       $('r-best').classList.toggle('show', isBest);
       $('r-deliveries').textContent = state.deliveries;
@@ -237,11 +275,11 @@ export function createUI() {
       $('r-near').textContent = state.nearMisses;
       $('r-stars').textContent = state.stars;
       const unlocked = VEHICLES.filter((v) => v.level > levelBefore && v.level <= level).map((v) => v.name);
-      const nextStar = [3, 7, 12][rating];
+      const nextStar = STAR_GOALS[rating];
       $('r-unlock').textContent = unlocked.length
-        ? `You levelled up. New in the garage: ${unlocked.join(', ')}.`
-        : level > levelBefore ? 'You levelled up.'
-        : nextStar ? `${nextStar} deliveries in one shift gets you ${rating + 1} star${rating ? 's' : ''}.` : 'Three stars. Great shift.';
+        ? `Level up! New in the garage: ${unlocked.join(', ')}`
+        : level > levelBefore ? 'Level up!'
+        : nextStar ? `Make ${nextStar} deliveries for ${rating + 1} star${rating ? 's' : ''}` : 'Three-star shift!';
       this.refreshCareer();
 
       // Count the earnings up

@@ -65,7 +65,7 @@ function makeSignAtlas() {
       ctx.fillStyle = '#fffaf0';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '700 50px Fredoka, "Trebuchet MS", sans-serif';
+      ctx.font = '50px "Lilita One", "Trebuchet MS", sans-serif';
       ctx.fillText(name.toUpperCase(), x + 256, y + h / 2 + 3, 470);
     });
   };
@@ -74,7 +74,7 @@ function makeSignAtlas() {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   // Redraw once the web font has arrived.
-  document.fonts?.load('700 50px Fredoka').then(() => {
+  document.fonts?.load('50px "Lilita One"').then(() => {
     draw();
     texture.needsUpdate = true;
   }, () => {});

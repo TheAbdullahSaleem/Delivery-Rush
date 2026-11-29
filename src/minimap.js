@@ -232,7 +232,7 @@ export function createMinimap(canvas, city) {
       ctx.arc(nx, ny, 8 * u, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#fff';
-      ctx.font = `700 ${10 * u}px Fredoka, sans-serif`;
+      ctx.font = `${11 * u}px "Lilita One", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('N', nx, ny + u * 0.5);

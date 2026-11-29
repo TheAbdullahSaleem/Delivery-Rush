@@ -25,32 +25,32 @@ export const CITY_MAP = [
 export const VEHICLES = [
   {
     id: 'hatch', name: 'Zippy Hatch', blurb: 'The trusty first ride. Nimble enough, forgiving enough.',
-    level: 1, price: 0, speed: 25, accel: 14, turn: 2.35, grip: 9, armor: 1.0, cargo: 1,
+    level: 1, price: 0, speed: 18, accel: 10.5, turn: 2.35, grip: 9, armor: 1.0, cargo: 1,
     length: 4.0, width: 2.1, boost: 1.0, engine: 1.0,
   },
   {
     id: 'scooter', name: 'Dash Scooter', blurb: 'Tiny, twitchy and quick off the line. Handle crashes with care.',
-    level: 2, price: 600, speed: 28, accel: 21, turn: 3.0, grip: 10, armor: 0.65, cargo: 1,
+    level: 2, price: 600, speed: 20.2, accel: 15.8, turn: 3.0, grip: 10, armor: 0.65, cargo: 1,
     length: 2.4, width: 1.0, boost: 1.0, engine: 1.7,
   },
   {
     id: 'pickup', name: 'Haul Pickup', blurb: 'Carry two orders at once and shrug off fender benders.',
-    level: 3, price: 1500, speed: 29, accel: 16, turn: 2.3, grip: 8.5, armor: 1.45, cargo: 2,
+    level: 3, price: 1500, speed: 20.9, accel: 12, turn: 2.3, grip: 8.5, armor: 1.45, cargo: 2,
     length: 4.8, width: 2.25, boost: 1.1, engine: 0.85,
   },
   {
     id: 'truck', name: 'Big Mover', blurb: 'Three orders in the back. Heavy, steady, nearly unbreakable.',
-    level: 4, price: 2800, speed: 28, accel: 13.5, turn: 2.1, grip: 9.5, armor: 2.1, cargo: 3,
+    level: 4, price: 2800, speed: 20.2, accel: 10.1, turn: 2.1, grip: 9.5, armor: 2.1, cargo: 3,
     length: 5.8, width: 2.4, boost: 1.2, engine: 0.7,
   },
   {
     id: 'gt', name: 'Velocity GT', blurb: 'A courier with a racing licence. Very fast, very drifty.',
-    level: 5, price: 5000, speed: 37, accel: 22, turn: 2.6, grip: 7.5, armor: 1.0, cargo: 2,
+    level: 5, price: 5000, speed: 26.6, accel: 16.5, turn: 2.6, grip: 7.5, armor: 1.0, cargo: 2,
     length: 4.4, width: 2.2, boost: 1.25, engine: 1.25,
   },
   {
     id: 'comet', name: 'Comet EV', blurb: 'Next-generation electric hauler. The best of everything.',
-    level: 7, price: 9000, speed: 40, accel: 26, turn: 2.75, grip: 10, armor: 1.5, cargo: 3,
+    level: 7, price: 9000, speed: 28.8, accel: 19.5, turn: 2.75, grip: 10, armor: 1.5, cargo: 3,
     length: 4.6, width: 2.25, boost: 1.4, engine: 2.1,
   },
 ];
@@ -101,7 +101,7 @@ export const JOB_TYPES = {
 export const TOKEN_VALUE = 50;
 export const TOKEN_COUNT = 25;
 export const TOKEN_BONUS = 1500;
-export const SHIFT_TIME = 75;
-export const COMBO_WINDOW = 34;
-export const PICKUP_BONUS = 4;
+export const SHIFT_TIME = 90;
+export const COMBO_WINDOW = 45;
+export const PICKUP_BONUS = 6;
 export const comboMultiplier = (combo) => Math.min(2.5, 1 + 0.2 * Math.max(0, combo - 1));

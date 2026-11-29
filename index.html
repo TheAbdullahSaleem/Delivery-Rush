@@ -3,65 +3,83 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#25211c">
-  <meta name="description" content="Delivery Rush 3D: race parcels across a low-poly island city.">
+  <meta name="theme-color" content="#1d2733">
+  <meta name="description" content="Delivery Rush 3D: drive parcels across a low-poly island city before time runs out.">
   <title>Delivery Rush 3D</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffb21e'/%3E%3Cpath d='M7 11l9-5 9 5v10l-9 5-9-5z' fill='%231a1f3d'/%3E%3Cpath d='M7 11l9 5 9-5M16 16v10' stroke='%23ffb21e' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffc531'/%3E%3Cpath d='M7 11l9-5 9 5v10l-9 5-9-5z' fill='%231d2733'/%3E%3Cpath d='M7 11l9 5 9-5M16 16v10' stroke='%23ffc531' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Icon set, drawn once and reused -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5c0-.9 1-1.4 1.7-.9l10.6 7.5c.6.4.6 1.4 0 1.8L8.7 20.4c-.7.5-1.7 0-1.7-.9z"/></symbol>
+    <symbol id="i-wheel" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 3a7 7 0 0 0-6.6 4.7L10 11h4l4.6-1.3A7 7 0 0 0 12 5zM5 13a7 7 0 0 0 5.5 5.8V15L8.5 13.3zm14 0-3.5.3-2 1.7v3.8A7 7 0 0 0 19 13z"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M21.5 6.5a6 6 0 0 1-7.9 7.4l-6.9 7a2.5 2.5 0 0 1-3.6-3.6l7-6.9a6 6 0 0 1 7.4-7.9l-3.6 3.7.6 3.3 3.3.6z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 2h4l.5 2.7 1.6.7 2.3-1.6 2.8 2.8-1.6 2.3.7 1.6 2.7.5v4l-2.7.5-.7 1.6 1.6 2.3-2.8 2.8-2.3-1.6-1.6.7L14 22h-4l-.5-2.7-1.6-.7-2.3 1.6-2.8-2.8 1.6-2.3-.7-1.6L1 13v-2l2.7-.5.7-1.6-1.6-2.3 2.8-2.8 2.3 1.6 1.6-.7zm2 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" d="M7.5 8.5C8 5.8 9.8 4 12.3 4c2.6 0 4.5 1.7 4.5 4 0 3.3-4.6 3.4-4.6 6.8"/><circle cx="12.2" cy="20" r="2.2"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc531" stroke="#a86d00" stroke-width="2"/><path d="M14.8 9.2c-.6-.8-1.6-1.2-2.8-1.2-1.6 0-2.7.8-2.7 2 0 2.9 5.6 1.3 5.6 4.2 0 1.2-1.2 2-2.8 2-1.3 0-2.4-.5-3-1.3M12 6v2m0 8v2" fill="none" stroke="#7a4e00" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 2l9 4.5-9 4.5-9-4.5zM2.5 8.5l8.5 4.3V22l-8.5-4.3zm19 0v9.2L13 22v-9.2z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="13.5" r="8.2"/><path d="M12 9v4.7l3 1.8M9.5 2h5"/></g></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 1.5 4 13.5h6.5l-1 9L20 9.5h-7z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M11 5l-7 7 7 7M4.5 12H20"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M19 9a8 8 0 1 0 .5 5M20 3.5V9h-5.5"/></symbol>
+    <symbol id="i-road" viewBox="0 0 24 24"><path d="M7 3h3L9 21H2zm7 0h3l5 18h-7zm-3 2h2v3h-2zm0 6h2v3h-2zm0 6h2v3h-2z"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M10 4H5v16h5M15 8l5 4-5 4M19.5 12H10"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 2 11.5h3V21h5v-6h4v6h5v-9.5h3z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M4 12.5l5.5 5.5L20 6.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a5 5 0 0 1 5 5v3h2v12H5V10h2V7a5 5 0 0 1 5-5zm0 3a2 2 0 0 0-2 2v3h4V7a2 2 0 0 0-2-2z"/></symbol>
+    <!-- Logo mark: a parcel in a hurry -->
+    <symbol id="i-parcel" viewBox="0 0 64 44"><g stroke="#1d2733" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M2 14h12M6 23h10M3 32h11" fill="none" stroke="#fff"/><path d="M23 11l17-8 21 8-17 8z" fill="#f0b96c"/><path d="M23 11v21l21 9V19z" fill="#d99a4e"/><path d="M44 19v22l17-10V11z" fill="#b97b36"/><path d="M32 7l20 8v10" fill="none" stroke="#fff3d9"/></g></symbol>
+  </svg>
+
   <canvas id="game" aria-label="Delivery Rush 3D game view"></canvas>
   <div id="vignette"></div>
   <div id="speedlines"></div>
 
   <!-- Loading -->
   <div id="loading">
-    <div class="logo"><span>DELIVERY</span><strong>RUSH<em>3D</em></strong></div>
+    <div class="logo"><svg class="mark"><use href="#i-parcel"/></svg><span>Delivery</span><strong>Rush<em>3D</em></strong></div>
     <div class="loader"><i></i></div>
-    <p id="loading-text">Loading up the van…</p>
+    <p id="loading-text">Loading…</p>
   </div>
 
   <!-- Main menu -->
   <section id="menu" class="screen">
-    <div class="menu-col">
-      <div class="logo"><span>DELIVERY</span><strong>RUSH<em>3D</em></strong></div>
-      <p class="tagline">Parcels don't deliver themselves.</p>
+    <div class="menu-top">
+      <div class="wallet">
+        <div class="level"><b data-bind="level">1</b><div class="grow"><small data-bind="xptext"></small><div class="bar"><i data-bind="xpbar"></i></div></div></div>
+        <div class="chip money"><svg class="i"><use href="#i-coin"/></svg><span data-bind="bank">$0</span></div>
+      </div>
+      <div class="menu-icons">
+        <button class="btn square" data-action="howto" aria-label="How to play" title="How to play"><svg class="i"><use href="#i-help"/></svg></button>
+        <button class="btn square" data-action="settings" aria-label="Settings" title="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
+      </div>
+    </div>
+    <div class="logo"><svg class="mark"><use href="#i-parcel"/></svg><span>Delivery</span><strong>Rush<em>3D</em></strong></div>
+    <div class="menu-bottom">
       <nav class="menu-buttons">
-        <button class="btn primary big" data-action="start">Start shift</button>
-        <button class="btn" data-action="freeroam">Just drive around</button>
-        <button class="btn" data-action="garage">Garage</button>
+        <button class="btn primary huge" data-action="start"><svg class="i"><use href="#i-play"/></svg>Play</button>
         <div class="row">
-          <button class="btn small" data-action="howto">Help</button>
-          <button class="btn small" data-action="settings">Settings</button>
+          <button class="btn blue" data-action="freeroam"><svg class="i"><use href="#i-wheel"/></svg>Free drive</button>
+          <button class="btn green" data-action="garage"><svg class="i"><use href="#i-wrench"/></svg>Garage</button>
         </div>
       </nav>
+      <ul class="records">
+        <li>Best shift <b data-bind="best">$0</b></li>
+        <li><svg class="i"><use href="#i-box"/></svg><b data-bind="totaldeliveries">0</b> delivered</li>
+        <li><svg class="i gold"><use href="#i-star"/></svg><b data-bind="startotal">0/25</b></li>
+      </ul>
     </div>
-    <aside class="career card">
-      <div class="career-top">
-        <div class="level-badge"><small>LVL</small><b data-bind="level">1</b></div>
-        <div class="grow">
-          <div class="label">Your driver card</div>
-          <div class="bar"><i data-bind="xpbar"></i></div>
-          <div class="hint" data-bind="xptext"></div>
-        </div>
-      </div>
-      <dl>
-        <div><dt>Money saved</dt><dd class="gold" data-bind="bank">$0</dd></div>
-        <div><dt>Best shift</dt><dd data-bind="best">$0</dd></div>
-        <div><dt>Deliveries</dt><dd data-bind="totaldeliveries">0</dd></div>
-        <div><dt>Stars found</dt><dd data-bind="startotal">0/25</dd></div>
-      </dl>
-    </aside>
   </section>
 
   <!-- Garage -->
   <section id="garage" class="screen">
     <header class="garage-head">
-      <button class="btn small" data-action="garage-back">← Back</button>
-      <div class="chips">
-        <span class="chip">Level <b data-bind="level">1</b></span>
-        <span class="chip gold" data-bind="bank">$0</span>
-      </div>
+      <button class="btn square" data-action="garage-back" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+      <div class="chip">Level <span data-bind="level">1</span></div>
+      <div class="chip money"><svg class="i"><use href="#i-coin"/></svg><span data-bind="bank">$0</span></div>
     </header>
     <div class="garage-panel card">
       <div id="vehicle-tabs" class="tabs"></div>
@@ -73,8 +91,8 @@
         <div id="v-upgrades"></div>
       </div>
       <div class="garage-actions">
-        <button id="v-action" class="btn primary" data-action="vehicle-action"></button>
-        <button class="btn" data-action="start">Start shift</button>
+        <button id="v-action" class="btn green" data-action="vehicle-action"></button>
+        <button class="btn primary" data-action="start"><svg class="i"><use href="#i-play"/></svg>Play</button>
       </div>
     </div>
   </section>
@@ -82,64 +100,74 @@
   <!-- HUD -->
   <section id="hud">
     <div class="hud-tl">
-      <div class="pill money"><small>Earned</small><b id="hud-money">$0</b></div>
-      <div class="pill sub"><span id="hud-count">0 delivered</span></div>
+      <div class="pill money"><svg class="i"><use href="#i-coin"/></svg><b id="hud-money">$0</b></div>
+      <div class="pill goal" id="goal">
+        <svg class="i"><use href="#i-star"/></svg><svg class="i"><use href="#i-star"/></svg><svg class="i"><use href="#i-star"/></svg>
+        <span id="hud-count">0/3</span>
+      </div>
       <div id="orders"></div>
     </div>
     <div class="hud-tc">
-      <div class="timer" id="hud-timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5"/><path d="M12 8v5l3 2M9 2h6"/></svg><b id="hud-time">1:15</b></div>
-      <div id="combo"><b id="combo-text">x1.25</b><div class="bar"><i id="combo-bar"></i></div></div>
+      <div class="timer" id="hud-timer"><svg class="i"><use href="#i-clock"/></svg><b id="hud-time">1:15</b></div>
+      <div id="combo"><b id="combo-text">Combo 1</b><div class="bar"><i id="combo-bar"></i></div></div>
       <div id="target"><span id="target-label"></span><b id="target-dist"></b></div>
     </div>
     <div class="hud-tr">
-      <button id="pause-btn" class="icon-btn" data-action="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button>
+      <button id="pause-btn" class="btn square" data-action="pause" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button>
       <div class="map-frame"><canvas id="minimap"></canvas></div>
     </div>
     <div class="hud-br">
-      <div class="speedo"><b id="hud-speed">0</b><small>KM/H</small></div>
-      <div class="nitro"><span>NITRO</span><div class="bar"><i id="nitro-bar"></i></div></div>
+      <div class="speedo"><b id="hud-speed">0</b><small>km/h</small></div>
+      <div class="nitro"><svg class="i"><use href="#i-bolt"/></svg><div class="bar"><i id="nitro-bar"></i></div></div>
+    </div>
+    <div id="keyhint">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</span>
+      <span><kbd>Space</kbd> drift</span>
+      <span><kbd>Shift</kbd> nitro</span>
+      <span><kbd>P</kbd> pause</span>
     </div>
     <div id="toast"></div>
     <div id="popups"></div>
+    <div id="coins"></div>
     <div id="countdown"></div>
   </section>
 
   <!-- Touch controls -->
   <div id="touch">
     <div class="touch-left">
-      <div id="steer-pad"><span>‹</span><div id="steer-knob"></div><span>›</span></div>
-      <button class="touch-btn horn" data-touch="horn" aria-label="Horn">HORN</button>
+      <div id="steer-pad"><svg class="i"><use href="#i-back"/></svg><div id="steer-knob"></div><svg class="i flip"><use href="#i-back"/></svg></div>
+      <button class="touch-btn horn" data-touch="horn" aria-label="Horn">Horn</button>
     </div>
     <div class="touch-right">
-      <button class="touch-btn boost" data-touch="boost">NITRO</button>
-      <button class="touch-btn drift" data-touch="drift">DRIFT</button>
-      <button class="touch-btn brake" data-touch="brake">BRAKE</button>
-      <button class="touch-btn gas" data-touch="gas">GAS</button>
+      <button class="touch-btn boost" data-touch="boost" aria-label="Nitro"><svg class="i"><use href="#i-bolt"/></svg></button>
+      <button class="touch-btn drift" data-touch="drift">Drift</button>
+      <button class="touch-btn brake" data-touch="brake">Brake</button>
+      <button class="touch-btn gas" data-touch="gas">Gas</button>
     </div>
   </div>
 
   <!-- Pause -->
   <section id="pause" class="screen modal">
     <div class="card dialog">
-      <h2>Taking a break</h2>
-      <button class="btn primary" data-action="resume">Back to work</button>
-      <button class="btn" data-action="unstick">Put me back on the road</button>
-      <button class="btn" data-action="restart">Start over</button>
+      <h2>Paused</h2>
+      <button class="btn primary" data-action="resume"><svg class="i"><use href="#i-play"/></svg>Resume</button>
+      <button class="btn" data-action="unstick"><svg class="i"><use href="#i-road"/></svg>Back to road</button>
+      <button class="btn" data-action="restart"><svg class="i"><use href="#i-redo"/></svg>Restart</button>
       <div class="row">
-        <button class="btn small" data-action="howto">Help</button>
-        <button class="btn small" data-action="settings">Settings</button>
+        <button class="btn" data-action="howto"><svg class="i"><use href="#i-help"/></svg>Help</button>
+        <button class="btn" data-action="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
       </div>
-      <button class="btn danger" data-action="end">Clock out</button>
+      <button class="btn red" data-action="end"><svg class="i"><use href="#i-exit"/></svg>Quit shift</button>
     </div>
   </section>
 
   <!-- Results -->
   <section id="results" class="screen modal">
     <div class="card dialog wide">
-      <h2 id="r-title">Time's up</h2>
+      <h2 id="r-title">Time's up!</h2>
       <div id="r-rating" class="rating"></div>
-      <div class="r-earn" id="r-earn">$0</div>
-      <div id="r-best" class="ribbon">your best yet!</div>
+      <div class="r-earn"><svg class="i"><use href="#i-coin"/></svg><span id="r-earn">$0</span></div>
+      <div id="r-best" class="ribbon">New best!</div>
       <dl class="r-grid">
         <div><dt>Deliveries</dt><dd id="r-deliveries"></dd></div>
         <div><dt>Best combo</dt><dd id="r-combo"></dd></div>
@@ -147,14 +175,14 @@
         <div><dt>Stars found</dt><dd id="r-stars"></dd></div>
       </dl>
       <div class="r-xp">
-        <div class="row between"><span>Driver level <b data-bind="level">1</b></span><span class="hint" data-bind="xptext"></span></div>
+        <div class="row between"><span>Level <b data-bind="level">1</b></span><span class="hint" data-bind="xptext"></span></div>
         <div class="bar"><i data-bind="xpbar"></i></div>
         <p id="r-unlock" class="hint"></p>
       </div>
-      <button class="btn primary" data-action="again">One more shift</button>
+      <button class="btn primary" data-action="again"><svg class="i"><use href="#i-redo"/></svg>Play again</button>
       <div class="row">
-        <button class="btn small" data-action="garage">Garage</button>
-        <button class="btn small" data-action="menu">Main menu</button>
+        <button class="btn green" data-action="garage"><svg class="i"><use href="#i-wrench"/></svg>Garage</button>
+        <button class="btn" data-action="menu"><svg class="i"><use href="#i-home"/></svg>Menu</button>
       </div>
     </div>
   </section>
@@ -162,34 +190,34 @@
   <!-- How to play -->
   <section id="howto" class="screen modal">
     <div class="card dialog wide">
-      <h2>How it works</h2>
+      <h2>How to play</h2>
       <div class="scroll">
         <ol class="steps">
-          <li><b>Pick up.</b> Drive into a coloured beam that has a box over it.</li>
-          <li><b>Drop off.</b> Follow the arrow (or the line on your map) to the green beam.</li>
-          <li><b>Watch the clock.</b> Each pickup and drop-off buys you more time.</li>
-          <li><b>Keep it going.</b> Deliver again before the combo bar runs out and pay climbs to 2.5×.</li>
-          <li><b>Spend it.</b> Upgrades and new vehicles are in the garage.</li>
+          <li>Drive into a beam with a box over it to pick up a parcel.</li>
+          <li>The arrow points straight at your destination. The mini-map shows the road route.</li>
+          <li>Every pickup and delivery adds time.</li>
+          <li>Deliver again quickly to build a combo, up to 2.5× pay.</li>
+          <li>Spend your money on upgrades and new vehicles in the garage.</li>
         </ol>
         <div class="legend">
           <span><i style="background:#ffb21e"></i>Standard</span>
-          <span><i style="background:#ff4fa3"></i>Express: pays more, be quick</span>
-          <span><i style="background:#35d6ff"></i>Fragile: pays more, don't crash</span>
+          <span><i style="background:#ff4fa3"></i>Express: be quick</span>
+          <span><i style="background:#35d6ff"></i>Fragile: don't crash</span>
           <span><i style="background:#47e27a"></i>Drop-off</span>
         </div>
         <div class="keys">
           <div><kbd>W</kbd><kbd>↑</kbd> Accelerate</div>
           <div><kbd>S</kbd><kbd>↓</kbd> Brake / reverse</div>
           <div><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd> Steer</div>
-          <div><kbd>Space</kbd> Handbrake drift</div>
-          <div><kbd>Shift</kbd> Nitro boost</div>
+          <div><kbd>Space</kbd> Drift</div>
+          <div><kbd>Shift</kbd> Nitro</div>
           <div><kbd>H</kbd> Horn</div>
-          <div><kbd>C</kbd> Change camera</div>
-          <div><kbd>R</kbd> Reset to road</div>
+          <div><kbd>C</kbd> Camera</div>
+          <div><kbd>R</kbd> Back to road</div>
           <div><kbd>P</kbd><kbd>Esc</kbd> Pause</div>
           <div><kbd>M</kbd> Mute</div>
         </div>
-        <p class="hint">Drift or squeeze past traffic to top up your nitro. There are 25 gold stars hidden around the island, and a fat bonus if you find them all. On a phone, use the buttons on screen.</p>
+        <p class="hint">Drifting and near misses refill nitro. 25 gold stars are hidden around the island, with a big bonus for finding them all.</p>
       </div>
       <button class="btn primary" data-action="close-modal">Got it</button>
     </div>
@@ -210,19 +238,19 @@
       <label class="field">Camera
         <select id="s-camera"><option value="0">Chase</option><option value="1">High chase</option><option value="2">Top down</option></select>
       </label>
-      <label class="field check">Screen shake<input type="checkbox" id="s-shake"></label>
+      <label class="field">Screen shake<input type="checkbox" id="s-shake"></label>
       <button class="btn primary" data-action="close-modal">Done</button>
-      <button class="btn danger small" data-action="reset" id="s-reset">Wipe my save</button>
+      <button class="link" data-action="reset" id="s-reset">Reset progress</button>
     </div>
   </section>
 
   <!-- Confirm -->
   <section id="confirm" class="screen modal">
     <div class="card dialog">
-      <h2>Wipe your save?</h2>
-      <p>Money, vehicles, upgrades and records all go. There's no undo.</p>
-      <button class="btn danger" data-action="confirm-yes">Yes, wipe it</button>
-      <button class="btn primary" data-action="confirm-no">No, keep it</button>
+      <h2>Reset progress?</h2>
+      <p>Your money, vehicles, upgrades and records will be deleted.</p>
+      <button class="btn red" data-action="confirm-yes">Delete it all</button>
+      <button class="btn primary" data-action="confirm-no">Cancel</button>
     </div>
   </section>
 

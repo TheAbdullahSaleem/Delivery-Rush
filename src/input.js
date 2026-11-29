@@ -19,7 +19,9 @@ export function createInput(handlers) {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) {
       if (e.code !== 'Escape') return;
     }
-    if (handlers.isDriving() && (e.code === 'Space' || e.code.startsWith('Arrow'))) e.preventDefault();
+    const scrollKey = e.code === 'Space' || e.code.startsWith('Arrow');
+    // Space still needs to activate a focused menu button
+    if (scrollKey && (handlers.isDriving() || !(e.target instanceof HTMLButtonElement))) e.preventDefault();
     held.add(e.code);
     if (!e.repeat) handlers.press(e.code, e);
   });
@@ -38,6 +40,9 @@ export function createInput(handlers) {
     if (knob) knob.style.transform = '';
   };
   window.addEventListener('blur', releaseAll);
+  window.addEventListener('wheel', (e) => {
+    if (!e.target.closest?.('.garage-scroll, .scroll, .dialog, #menu')) e.preventDefault();
+  }, { passive: false });
 
   // --- Touch buttons (each tracks its own pointers so multi-touch works) ---
   for (const btn of document.querySelectorAll('[data-touch]')) {

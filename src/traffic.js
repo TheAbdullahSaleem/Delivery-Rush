@@ -334,7 +334,7 @@ export function createTraffic(scene, lightMats) {
               if (!impact || -closing > impact.speed) impact = { speed: -closing, x: best.x, z: best.z };
             }
           }
-        } else if (gap < 1.5 && player.speed > 17) {
+        } else if (gap < 1.5 && player.speed > 12) {
           car.near = true;
         } else if (gap > 2.5) {
           if (car.near && !car.wasHit && car.cooldown <= 0) {

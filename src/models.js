@@ -4,6 +4,7 @@ import { GeoBuilder } from './geo.js';
 
 const DARK = 0x262b3d;
 const GLASS = 0x5fb6dd;
+const SCREEN = 0x9fdcf5;
 const WHITE = 0xf7f6f0;
 const CHROME = 0xc9d0dc;
 
@@ -48,6 +49,7 @@ function drawBody(type, b, head, tail, color) {
       b.box(0, 1.47, sedan ? -0.2 : -0.45, 1.86, 0.72, sedan ? 1.9 : 2.25, GLASS);
       b.box(0, 1.88, sedan ? -0.25 : -0.5, 1.92, 0.14, sedan ? 1.75 : 2.15, color);
       for (const z of [0.6, -0.5, sedan ? -1.1 : -1.55]) b.box(0, 1.47, z, 1.92, 0.74, 0.13, color);
+      b.box(0, 1.49, sedan ? 0.77 : 0.69, 1.68, 0.52, 0.04, SCREEN);
       b.box(0, 0.55, 2.02, 2.1, 0.32, 0.18, DARK);
       b.box(0, 0.55, -2.02, 2.1, 0.32, 0.18, DARK);
       b.box(0, 0.84, 2, 0.8, 0.22, 0.05, DARK);
@@ -90,6 +92,7 @@ function drawBody(type, b, head, tail, color) {
       b.box(0, 1.75, 0.35, 2.05, 0.85, 1.45, GLASS);
       b.box(0, 2.24, 0.3, 2.14, 0.16, 1.5, color);
       for (const z of [1.07, 0.3, -0.38]) b.box(0, 1.75, z, 2.11, 0.87, 0.13, color);
+      b.box(0, 1.79, 1.15, 1.82, 0.62, 0.04, SCREEN);
       for (const x of [-1.02, 1.02]) b.box(x, 1.55, -1.45, 0.16, 0.55, 1.8, color);
       b.box(0, 1.55, -2.28, 2.2, 0.55, 0.16, color);
       b.box(0, 1.31, -1.42, 1.9, 0.05, 1.75, DARK);
@@ -133,6 +136,7 @@ function drawBody(type, b, head, tail, color) {
       b.box(0, 1.2, -0.25, 1.7, 0.5, 1.75, GLASS);
       b.box(0, 1.48, -0.42, 1.55, 0.13, 1.15, color);
       b.box(0, 1.2, 0.6, 1.76, 0.12, 0.18, color);
+      b.box(0, 1.25, 0.7, 1.5, 0.36, 0.04, SCREEN);
       b.box(0, 1.2, -1.02, 1.76, 0.5, 0.2, color);
       b.box(0, 1.5, -2.02, 2.2, 0.09, 0.5, DARK);
       for (const x of [-0.7, 0.7]) b.box(x, 1.28, -1.98, 0.12, 0.38, 0.2, DARK);

@@ -8,17 +8,19 @@
     "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=dist/game.js",
     "dev": "esbuild src/main.js --bundle --format=iife --sourcemap --outfile=dist/game.js --watch",
     "start": "node tools/serve.js",
-    "test": "npm run build && node tools/test.js"
+    "test": "npm run build && node tools/test.js",
+    "package": "npm run build && node tools/package.js",
+    "test:portal": "npm run package && node tools/test-portal.js",
+    "media": "npm run build && node tools/make-media.js"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@fontsource/barlow": "^5.3.0",
-    "@fontsource/barlow-condensed": "^5.3.0",
-    "@fontsource/caveat": "^5.3.0",
-    "@fontsource/fredoka": "^5.3.0",
+    "@fontsource/fira-sans": "^5.3.0",
+    "@fontsource/lilita-one": "^5.3.0",
     "esbuild": "^0.28.2",
+    "mp4-muxer": "^5.2.2",
     "puppeteer-core": "^25.19.0"
   }
 }

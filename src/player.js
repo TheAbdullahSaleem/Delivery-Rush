@@ -105,7 +105,7 @@ export class Player {
 
     const grass = isOnGrass(this.x, this.z);
     this.boosting = input.boost && this.boost > 0.02 && vf > -1;
-    const topSpeed = s.speed * (this.boosting ? 1.38 : 1) * (grass ? 0.82 : 1);
+    const topSpeed = s.speed * (this.boosting ? 1.3 : 1) * (grass ? 0.82 : 1);
 
     this.braking = false;
     if (input.throttle) {
@@ -120,12 +120,12 @@ export class Player {
       if (vf > 0.6) {
         vf -= 30 * dt;
         this.braking = true;
-      } else if (vf > -10) {
+      } else if (vf > -8) {
         vf -= s.accel * 0.65 * dt;
       }
     }
     if (this.boosting) {
-      if (vf < topSpeed) vf += 20 * dt;
+      if (vf < topSpeed) vf += 14 * dt;
       this.boost = Math.max(0, this.boost - dt / s.boostTime);
     } else {
       this.boost = Math.min(1, this.boost + s.boostRegen * dt);

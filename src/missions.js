@@ -177,7 +177,7 @@ export function createMissions(scene, city, emit) {
   };
 
   const pickUp = (job) => {
-    const par = job.distance / 15 + (job.type === 'express' ? 4 : 8);
+    const par = job.distance / 11 + (job.type === 'express' ? 5 : 10);
     state.jobs.splice(state.jobs.indexOf(job), 1);
     state.carried.push({ job, condition: 1, age: 0, par });
     if (!state.freeRoam) state.timeLeft += PICKUP_BONUS;
@@ -200,7 +200,7 @@ export function createMissions(scene, city, emit) {
     const tip = fast ? Math.round(job.pay * 0.25) : 0;
     const total = Math.round(base * multiplier + tip);
     const pressure = Math.max(0.42, 1 - state.deliveries * 0.035);
-    const bonusTime = state.freeRoam ? 0 : Math.round((job.distance / 20 + 6) * pressure);
+    const bonusTime = state.freeRoam ? 0 : Math.round((job.distance / 14 + 8) * pressure);
     state.timeLeft += bonusTime;
     state.earnings += total;
     emit('deliver', { job, total, tip, fast, condition, multiplier, combo: state.combo, bonusTime });

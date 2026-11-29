@@ -1,4 +1,5 @@
 import { VEHICLES, UPGRADES, PAINTS, TOKEN_COUNT } from './config.js';
+import { platform } from './platform.js';
 
 const KEY = 'deliveryRush3D.v1';
 
@@ -53,18 +54,23 @@ function sanitize(raw) {
 
 function load() {
   try {
-    return sanitize(JSON.parse(localStorage.getItem(KEY)));
+    return sanitize(JSON.parse(platform.getItem(KEY)));
   } catch {
     return defaults();
   }
 }
 
 export const save = {
-  data: load(),
+  data: defaults(),
+
+  /** Read stored progress (call once the platform is ready). */
+  reload() {
+    this.data = load();
+  },
 
   write() {
     try {
-      localStorage.setItem(KEY, JSON.stringify(this.data));
+      platform.setItem(KEY, JSON.stringify(this.data));
     } catch {
       // Storage can be unavailable (private mode, quota). The game still runs.
     }

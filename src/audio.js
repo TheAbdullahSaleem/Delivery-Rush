@@ -8,6 +8,7 @@ export function createAudio() {
   let master, sfxBus, musicBus, noise, engine, skid, boostNoise;
   const volume = { sfx: 0.8, music: 0.45 };
   let muted = false;
+  let siteMuted = false;
   let musicTimer = 0;
   let step = 0;
   let nextNote = 0;
@@ -79,7 +80,7 @@ export function createAudio() {
       const at = nextNote - ctx.currentTime;
       const chord = CHORDS[Math.floor(step / 16) % 4];
       const s = step % 16;
-      if (volume.music > 0 && !muted) {
+      if (volume.music > 0 && !muted && !siteMuted) {
         if (s % 4 === 0) tone(110, { at, dur: 0.14, type: 'sine', gain: 0.5, slide: 0.4, bus: musicBus });
         if (s % 8 === 4) burst({ at, dur: 0.12, frequency: 1800, type: 'highpass', gain: 0.22, bus: musicBus });
         if (s % 2 === 1) burst({ at, dur: 0.035, frequency: 7000, type: 'highpass', gain: 0.13, bus: musicBus });
@@ -109,7 +110,7 @@ export function createAudio() {
     ctx = new AC();
     const compressor = ctx.createDynamicsCompressor();
     compressor.connect(ctx.destination);
-    master = gainNode(muted ? 0 : 1, compressor);
+    master = gainNode(muted || siteMuted ? 0 : 1, compressor);
     sfxBus = gainNode(volume.sfx, master);
     musicBus = gainNode(volume.music * 0.55, master);
 
@@ -152,8 +153,13 @@ export function createAudio() {
 
     toggleMute() {
       muted = !muted;
-      if (ctx) set(master.gain, muted ? 0 : 1);
+      if (ctx) set(master.gain, muted || siteMuted ? 0 : 1);
       return muted;
+    },
+
+    setPlatformMute(value) {
+      siteMuted = value;
+      if (ctx) set(master.gain, muted || siteMuted ? 0 : 1);
     },
 
     setIntensity(v) {
