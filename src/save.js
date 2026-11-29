@@ -1,0 +1,79 @@
+import { VEHICLES, UPGRADES, PAINTS, TOKEN_COUNT } from './config.js';
+
+const KEY = 'deliveryRush3D.v1';
+
+const blankUpgrades = () => Object.fromEntries(UPGRADES.map((u) => [u.id, 0]));
+
+function defaults() {
+  return {
+    money: 0,
+    xp: 0,
+    owned: ['hatch'],
+    selected: 'hatch',
+    upgrades: Object.fromEntries(VEHICLES.map((v) => [v.id, blankUpgrades()])),
+    paint: Object.fromEntries(VEHICLES.map((v, i) => [v.id, i % PAINTS.length])),
+    tokens: [],
+    stats: { deliveries: 0, shifts: 0, bestEarnings: 0, bestCombo: 0, bestDeliveries: 0, distance: 0 },
+    settings: { sfx: 0.8, music: 0.45, quality: 'auto', time: 'auto', camera: 0, shake: true },
+  };
+}
+
+const num = (v, fallback, min = 0, max = 1e12) =>
+  Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+
+/** Merge stored data over the defaults, discarding anything malformed. */
+function sanitize(raw) {
+  const d = defaults();
+  if (!raw || typeof raw !== 'object') return d;
+  d.money = Math.floor(num(raw.money, 0));
+  d.xp = Math.floor(num(raw.xp, 0));
+  if (Array.isArray(raw.owned)) {
+    d.owned = VEHICLES.map((v) => v.id).filter((id) => id === 'hatch' || raw.owned.includes(id));
+  }
+  if (d.owned.includes(raw.selected)) d.selected = raw.selected;
+  for (const v of VEHICLES) {
+    for (const u of UPGRADES) {
+      d.upgrades[v.id][u.id] = Math.floor(num(raw.upgrades?.[v.id]?.[u.id], 0, 0, u.max));
+    }
+    d.paint[v.id] = Math.floor(num(raw.paint?.[v.id], d.paint[v.id], 0, PAINTS.length - 1));
+  }
+  if (Array.isArray(raw.tokens)) {
+    d.tokens = [...new Set(raw.tokens.filter((t) => Number.isInteger(t) && t >= 0 && t < TOKEN_COUNT))];
+  }
+  for (const k of Object.keys(d.stats)) d.stats[k] = num(raw.stats?.[k], 0);
+  const s = raw.settings || {};
+  d.settings.sfx = num(s.sfx, d.settings.sfx, 0, 1);
+  d.settings.music = num(s.music, d.settings.music, 0, 1);
+  if (['auto', 'low', 'medium', 'high'].includes(s.quality)) d.settings.quality = s.quality;
+  if (['auto', 'day', 'sunset', 'night'].includes(s.time)) d.settings.time = s.time;
+  d.settings.camera = Math.floor(num(s.camera, 0, 0, 2));
+  if (typeof s.shake === 'boolean') d.settings.shake = s.shake;
+  return d;
+}
+
+function load() {
+  try {
+    return sanitize(JSON.parse(localStorage.getItem(KEY)));
+  } catch {
+    return defaults();
+  }
+}
+
+export const save = {
+  data: load(),
+
+  write() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(this.data));
+    } catch {
+      // Storage can be unavailable (private mode, quota). The game still runs.
+    }
+  },
+
+  reset() {
+    const { settings } = this.data;
+    this.data = defaults();
+    this.data.settings = settings;
+    this.write();
+  },
+};
