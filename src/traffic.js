@@ -287,6 +287,7 @@ export function createTraffic(scene, lightMats) {
 
     /** Resolve the player against traffic. Returns impact info and near misses. */
     collide(player, dt) {
+      if (player.air && player.height > 2.2) return { impact: null, nearMisses: 0 };
       let impact = null;
       let nearMisses = 0;
       const mine = player.circles();

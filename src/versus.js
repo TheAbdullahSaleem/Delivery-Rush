@@ -289,6 +289,15 @@ export function createVersus({ scene, city, renderer, traffic, props, particles,
           p.vx *= 0.94;
           p.vz *= 0.94;
         }
+        if (p.landing) {
+          p.landing = 0;
+          audio.thud();
+          particles.burst(p.x, 0.3, p.z, [0xd9d4cc, 0xbfb6a8], 18, 0.5);
+          if (p.lastAirTime > 0.6) {
+            p.boost = Math.min(1, p.boost + 0.3);
+            popup(i, 'Big air!', `${p.lastAirTime.toFixed(1)}s · nitro`);
+          }
+        }
         p.updateVisuals(dt, controls[i].steer);
         skid = Math.max(skid, effects(p, i, controls[i], dt));
       });

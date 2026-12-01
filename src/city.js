@@ -118,8 +118,8 @@ class Colliders {
     this.insert(item, item.minX, item.maxX, item.minZ, item.maxZ);
   }
 
-  circle(x, z, r) {
-    this.insert({ box: false, x, z, r }, x - r, x + r, z - r, z + r);
+  circle(x, z, r, h) {
+    this.insert({ box: false, x, z, r, h }, x - r, x + r, z - r, z + r);
   }
 
   /** Returns a shared array of colliders near (x, z); consume before the next call. */
@@ -522,7 +522,7 @@ export function buildCity(scene) {
           const a = (i / 18) * TAU;
           b.ball(px + Math.cos(a) * 6.5, 0.3, pz + Math.sin(a) * 6.5, 0.55, 0xa9adb8, 0.7);
         }
-        colliders.circle(px, pz, 6.6);
+        colliders.circle(px, pz, 6.6, 0.5);
         for (const [x, z] of [
           [-15, -15], [-8, -13], [-14, -7], [-16, 12], [-9, 16], [-8, 8], [8, 9], [15, 15], [16, 7],
           [7, 16], [17, -17], [-17, -1.5 - 3],

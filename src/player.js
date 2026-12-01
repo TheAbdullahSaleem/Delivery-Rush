@@ -2,6 +2,9 @@
 import { CITY_MAP, CELL, ROAD, HALF, CURB_H, WORLD_EDGE, BLOCKS, roadCoord } from './config.js';
 import { createVehicleModel, disposeVehicleModel } from './models.js';
 import { clamp, damp, wrapAngle } from './util.js';
+import { rampAt } from './ramps.js';
+
+const GRAVITY = 18;
 
 export function surfaceHeight(x, z) {
   const bx = Math.floor((x + HALF) / CELL);
@@ -12,7 +15,9 @@ export function surfaceHeight(x, z) {
   const lx = x + HALF - bx * CELL;
   const lz = z + HALF - bz * CELL;
   const inside = lx > ROAD / 2 && lx < CELL - ROAD / 2 && lz > ROAD / 2 && lz < CELL - ROAD / 2;
-  return inside ? CURB_H : 0;
+  if (!inside) return 0;
+  const ramp = rampAt(x, z);
+  return ramp ? ramp.h : CURB_H;
 }
 
 export function isOnGrass(x, z) {
@@ -48,6 +53,16 @@ export class Player {
     this.boosting = false;
     this.drifting = false;
     this.braking = false;
+    // Jumps: height above the map, vertical speed and time in the air
+    this.air = false;
+    this.onRamp = false;
+    this.height = 0;
+    this.vy = 0;
+    this.lift = 0;
+    this.rampPitch = 0;
+    this.airTime = 0;
+    this.lastAirTime = 0;
+    this.landing = 0;
   }
 
   setVehicle(vehicle, stats, color) {
@@ -67,6 +82,7 @@ export class Player {
     this.forwardSpeed = this.lateralSpeed = this.steerVisual = 0;
     this.boosting = this.drifting = this.braking = false;
     this.y = surfaceHeight(x, z);
+    Object.assign(this, { air: false, onRamp: false, height: this.y, vy: 0, lift: 0, airTime: 0, landing: 0 });
     this.syncModel(0);
   }
 
@@ -95,6 +111,8 @@ export class Player {
 
   /** Advance one fixed step. Returns the hardest impact speed this step. */
   step(dt, input) {
+    // In the air the wheels do nothing: just a little steering to line up the landing
+    if (this.air) input = { throttle: 0, brake: 0, steer: input.steer * 0.3, handbrake: false, boost: false };
     const s = this.stats;
     const fx = Math.sin(this.heading);
     const fz = Math.cos(this.heading);
@@ -137,7 +155,7 @@ export class Player {
     }
 
     // Grip removes sideways velocity; the handbrake lets the rear slide
-    const grip = input.handbrake ? 1.7 : s.grip * (grass ? 0.75 : 1);
+    const grip = this.air ? 0.05 : input.handbrake ? 1.7 : s.grip * (grass ? 0.75 : 1);
     const before = Math.abs(vr);
     vr *= Math.exp(-grip * dt);
     if (!input.handbrake) {
@@ -156,8 +174,11 @@ export class Player {
 
     this.vx = fx * vf + rx * vr;
     this.vz = fz * vf + rz * vr;
+    const px = this.x;
+    const pz = this.z;
     this.x += this.vx * dt;
     this.z += this.vz * dt;
+    const blocked = this.vertical(dt, px, pz);
 
     const nf = this.vx * Math.sin(this.heading) + this.vz * Math.cos(this.heading);
     const nr = -this.vx * Math.cos(this.heading) + this.vz * Math.sin(this.heading);
@@ -166,7 +187,58 @@ export class Player {
     this.drifting = Math.abs(nr) > 3.2 && Math.abs(nf) > 6;
     if (this.drifting) this.boost = Math.min(1, this.boost + 0.16 * dt);
 
-    return this.collide();
+    const hit = this.collide();
+    return hit || blocked;
+  }
+
+  /** Ramps: climbing, take-off, flight and landing. Returns a hit when a ramp acts as a wall. */
+  vertical(dt, px, pz) {
+    if (this.air) {
+      this.airTime += dt;
+      this.vy -= GRAVITY * dt;
+      this.height += this.vy * dt;
+      const ground = surfaceHeight(this.x, this.z);
+      if (this.height <= ground) {
+        this.landing = Math.max(0.5, -this.vy);
+        this.bumpVel += Math.min(3, -this.vy * 0.12); // suspension squash
+        this.lastAirTime = this.airTime;
+        this.air = false;
+        this.height = ground;
+        this.vy = 0;
+      }
+      return null;
+    }
+    const ramp = rampAt(this.x, this.z);
+    if (ramp) {
+      // Coming at the tall end from behind or the side: that is a wall, not a ramp
+      if (!this.onRamp && ramp.t > 0.35) {
+        const speed = Math.hypot(this.vx, this.vz);
+        this.x = px;
+        this.z = pz;
+        this.vx *= -0.2;
+        this.vz *= -0.2;
+        return speed > 1 ? { speed, x: this.x, z: this.z } : null;
+      }
+      this.onRamp = true;
+      this.height = ramp.h;
+      const along = this.vx * ramp.dx + this.vz * ramp.dz;
+      this.lift = Math.max(0, along) * ramp.slope;
+      const facing = Math.sin(this.heading) * ramp.dx + Math.cos(this.heading) * ramp.dz;
+      this.rampPitch = -Math.atan(ramp.slope) * clamp(facing, -1, 1);
+      return null;
+    }
+    if (this.onRamp) {
+      this.onRamp = false;
+      // Off the lip with speed: take off
+      if (this.height > surfaceHeight(this.x, this.z) + 0.25 && this.lift > 1) {
+        this.air = true;
+        this.airTime = 0;
+        this.vy = this.lift;
+        return null;
+      }
+    }
+    this.height = surfaceHeight(this.x, this.z);
+    return null;
   }
 
   collide() {
@@ -175,6 +247,7 @@ export class Player {
     for (let pass = 0; pass < 2; pass++) {
       for (const c of this.circles()) {
         for (const item of this.colliders.query(c.x, c.z, c.r)) {
+          if (this.air && item.h !== undefined && this.height > item.h) continue;
           let nx;
           let nz;
           let depth;
@@ -256,7 +329,8 @@ export class Player {
     const ground = surfaceHeight(this.x, this.z);
     if (dt) {
       if (Math.abs(ground - this.y) > 0.05 && this.speed > 6) this.bumpVel += 0.9;
-      this.y += (ground - this.y) * damp(25, dt);
+      if (this.air || this.onRamp) this.y = this.height;
+      else this.y += (ground - this.y) * damp(25, dt);
       this.bumpVel += (-this.bump * 180 - this.bumpVel * 12) * dt;
       this.bump = clamp(this.bump + this.bumpVel * dt, -0.2, 0.25);
       const accel = (this.forwardSpeed - (this.lastForward ?? this.forwardSpeed)) / dt;
@@ -265,7 +339,9 @@ export class Player {
       const lean = scooter ? 0.42 : -0.075;
       const turnForce = clamp((this.yawRate * this.forwardSpeed) / 50, -1, 1);
       this.roll += (turnForce * lean - this.roll) * damp(8, dt);
-      this.pitch += (clamp(-accel * 0.0022, -0.07, 0.07) - this.pitch) * damp(7, dt);
+      const tilt = this.air ? clamp(-this.vy * 0.03, -0.4, 0.4)
+        : this.onRamp ? this.rampPitch : clamp(-accel * 0.0022, -0.07, 0.07);
+      this.pitch += (tilt - this.pitch) * damp(this.air || this.onRamp ? 10 : 7, dt);
     } else {
       this.y = ground;
       this.lastForward = this.forwardSpeed;

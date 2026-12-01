@@ -15,7 +15,8 @@
     "test:audio": "npm run build && node tools/test-audio.js",
     "test:compat": "npm run build && node tools/test-compat.js",
     "test:touch": "npm run build && node tools/test-touch.js",
-    "test:split": "npm run build && node tools/test-split.js"
+    "test:split": "npm run build && node tools/test-split.js",
+    "test:ramps": "npm run build && node tools/test-ramps.js"
   },
   "dependencies": {
     "three": "^0.162.0"

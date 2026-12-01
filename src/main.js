@@ -18,6 +18,7 @@ import { createParticles, createSkidMarks } from './effects.js';
 import { createCameraRig } from './camera.js';
 import { createGuide } from './guide.js';
 import { createVersus } from './versus.js';
+import { buildRamps } from './ramps.js';
 import { platform } from './platform.js';
 import { clamp, money } from './util.js';
 
@@ -62,6 +63,7 @@ async function boot() {
   const scene = new THREE.Scene();
   const audio = createAudio();
   const city = buildCity(scene);
+  const ramps = buildRamps(scene, city);
   const environment = createEnvironment(scene, city);
   const props = createProps(scene, city.knockables);
   const player = new Player(scene, city.colliders);
@@ -816,6 +818,22 @@ async function boot() {
       near += result.nearMisses;
     }
 
+    if (player.landing) {
+      const hard = player.landing;
+      const airTime = player.lastAirTime;
+      player.landing = 0;
+      audio.thud();
+      particles.burst(player.x, 0.3, player.z, [0xd9d4cc, 0xbfb6a8], 18, 0.5);
+      if (save.data.settings.shake) rig.addShake(clamp(hard * 0.04, 0.1, 0.5));
+      if (airTime > 0.6 && countdown <= 0) {
+        const amount = Math.round(airTime * 15);
+        missions.state.earnings += amount;
+        earn(amount);
+        player.boost = Math.min(1, player.boost + 0.3);
+        ui.popup('Big air!', `+${money(amount)} · ${airTime.toFixed(1)}s`, true);
+      }
+    }
+
     scrapeCooldown -= dt;
     const impact = car && (!wall || car.speed > wall.speed) ? car : wall;
     if (impact && impact.speed > 3 && scrapeCooldown <= 0) {
@@ -993,7 +1011,7 @@ async function boot() {
   // Inspection hooks for automated tests (only with ?debug in the URL)
   if (new URLSearchParams(location.search).has('debug')) {
     window.__game = {
-      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio, versus,
+      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio, versus, ramps,
       get target() { return target; },
       freeze(value) { frozen = value; },
       step(dt) { frame(dt); },
