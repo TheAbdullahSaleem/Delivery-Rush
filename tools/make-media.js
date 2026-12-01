@@ -18,6 +18,7 @@ const browserPath = [
 ].find((p) => p && existsSync(p));
 const url = `${pathToFileURL(join(root, 'index.html')).href}?debug`;
 const only = process.argv[2];
+const frames = process.env.FRAMES || tmpdir();
 
 const browser = await puppeteer.launch({
   executablePath: browserPath,
@@ -208,8 +209,16 @@ const startStaged = (page) => page.evaluate(() => {
   g.step(1 / 60);
 });
 
+// The encoder runs in its own browser: switching tabs would blur the game,
+// and the game rightly pauses itself when it loses focus.
+let encoderBrowser = null;
+
 async function createEncoder(width, height) {
-  const page = await browser.newPage();
+  encoderBrowser ??= await puppeteer.launch({
+    executablePath: browserPath, headless: true, protocolTimeout: 600000,
+    args: ['--edge-skip-compat-layer-relaunch', '--enable-gpu', '--allow-file-access-from-files'],
+  });
+  const page = await encoderBrowser.newPage();
   const shell = join(tmpdir(), 'dr-encoder.html');
   const muxer = readFileSync(join(root, 'node_modules/mp4-muxer/build/mp4-muxer.js'), 'utf8');
   writeFileSync(shell, '<!doctype html><title>encoder</title>');
@@ -251,15 +260,6 @@ async function createEncoder(width, height) {
 async function video(name, cssWidth, cssHeight, scale, coverFile) {
   const width = cssWidth * scale;
   const height = cssHeight * scale;
-  const game = await openGame(cssWidth, cssHeight, scale);
-  const encoder = await createEncoder(width, height);
-  await game.evaluate(autopilot);
-  await startStaged(game);
-  await game.evaluate(() => {
-    __game.renderer.setPixelRatio(window.devicePixelRatio);
-    __game.renderer.setSize(window.innerWidth, window.innerHeight, false);
-  });
-
   // The first half second is the static cover, so the transition is seamless
   const still = await openGame(width, height);
   await still.evaluate((src) => new Promise((done) => {
@@ -273,11 +273,19 @@ async function video(name, cssWidth, cssHeight, scale, coverFile) {
   }), `data:image/png;base64,${readFileSync(coverFile).toString('base64')}`);
   const coverFrame = await still.screenshot({ type: 'jpeg', quality: 93, encoding: 'base64' });
   await still.close();
+  const game = await openGame(cssWidth, cssHeight, scale);
+  const encoder = await createEncoder(width, height);
+  await game.evaluate(autopilot);
+  await startStaged(game);
+  await game.evaluate(() => {
+    __game.renderer.setPixelRatio(window.devicePixelRatio);
+    __game.renderer.setSize(window.innerWidth, window.innerHeight, false);
+  });
+
   for (let i = 0; i < FPS / 2; i++) await encoder.evaluate((d) => window.add(d), coverFrame);
 
   for (let f = 0; f < FPS * SECONDS - FPS / 2; f++) {
-    await game.bringToFront();
-    await game.evaluate((dt) => {
+    const mode = await game.evaluate((dt) => {
       window.__drive(dt);
       __game.step(dt);
       // Keep CSS and coin animations in step with video time, not wall time
@@ -287,10 +295,13 @@ async function video(name, cssWidth, cssHeight, scale, coverFile) {
         if (animation.currentTime >= animation.effect.getComputedTiming().endTime &&
             animation.effect.getComputedTiming().iterations !== Infinity) animation.finish();
       }
+      return __game.mode;
     }, 1 / FPS);
+    if (mode !== 'playing') throw new Error(`${name}: the game left play (${mode}) at frame ${f}`);
     const shot = await game.screenshot({ type: 'jpeg', quality: 90, encoding: 'base64' });
-    await encoder.bringToFront();
     await encoder.evaluate((d) => window.add(d), shot);
+    // A few stills to look over without needing a video player
+    if ([75, 180, 360].includes(f)) writeFileSync(join(frames, `${name}-${f}.jpg`), Buffer.from(shot, 'base64'));
     if (f % 90 === 0) process.stdout.write('.');
   }
   const state = await game.evaluate(() => ({
@@ -307,6 +318,7 @@ async function video(name, cssWidth, cssHeight, scale, coverFile) {
     v.src = src;
   }), pathToFileURL(file).href);
   console.log(`\nvideo ${name}`, JSON.stringify(check), `${(statSync(file).size / 1e6).toFixed(1)} MB`, JSON.stringify(state));
+  if (!state.deliveries) throw new Error(`${name}: no delivery happened in the clip`);
   await game.close();
   await encoder.close();
 }
@@ -343,4 +355,5 @@ else {
     await video('preview-portrait-1080x1620', 540, 810, 2, join(out, 'cover-portrait-800x1200.png'));
   }
 }
+await encoderBrowser?.close();
 await browser.close();
