@@ -129,7 +129,7 @@ export function createTraffic(scene, lightMats) {
     return [-R, R - (p - 3 * side), 0, -1];
   };
 
-  const moveCar = (car, dt, player, onHonk) => {
+  const moveCar = (car, dt, players, onHonk) => {
     car.cooldown -= dt;
     car.honk -= dt;
     car.ghost -= dt;
@@ -186,7 +186,7 @@ export function createTraffic(scene, lightMats) {
         }
       }
     }
-    if (player) {
+    for (const player of players) {
       const gap = look(player.x, player.z, player.vehicle.length / 2);
       if (gap < 7) {
         target = Math.min(target, Math.max(0, (gap - 1.8) * 2));
@@ -236,21 +236,26 @@ export function createTraffic(scene, lightMats) {
       });
     },
 
+    /** `player` and `camera` may each be one or a list (split screen). */
     update(dt, player, camera, onHonk) {
       time += dt;
+      const players = Array.isArray(player) ? player : player ? [player] : [];
+      const cameras = Array.isArray(camera) ? camera : [camera];
+      const near = (x, z, range) => cameras.some((c) => Math.abs(x - c.position.x) < range && Math.abs(z - c.position.z) < range);
       lightMats.z.color.setHex(SIGNAL_COLORS[signal(time, 'z')]);
       lightMats.x.color.setHex(SIGNAL_COLORS[signal(time, 'x')]);
       for (const car of cars) {
         if (!car.active) continue;
-        moveCar(car, dt, player, onHonk);
-        car.model.root.visible = Math.hypot(car.x - camera.position.x, car.z - camera.position.z) < 260;
+        moveCar(car, dt, players, onHonk);
+        car.model.root.visible = cameras.some((c) => Math.hypot(car.x - c.position.x, car.z - c.position.z) < 260);
       }
       for (const w of walkers) {
         w.s += w.speed * w.dir * dt;
         const [lx, lz, tx, tz] = walkerPoint(w.s);
         let x = w.cx + lx + w.ox;
         let z = w.cz + lz + w.oz;
-        if (player) {
+        let dodged = false;
+        for (const player of players) {
           const dx = x - player.x;
           const dz = z - player.z;
           const d = Math.hypot(dx, dz);
@@ -260,10 +265,12 @@ export function createTraffic(scene, lightMats) {
             w.ox += (dx / (d || 1)) * push;
             w.oz += (dz / (d || 1)) * push;
             if (w.jump <= 0) w.jump = 0.55;
-          } else {
-            w.ox *= Math.exp(-0.8 * dt);
-            w.oz *= Math.exp(-0.8 * dt);
+            dodged = true;
           }
+        }
+        if (players.length && !dodged) {
+          w.ox *= Math.exp(-0.8 * dt);
+          w.oz *= Math.exp(-0.8 * dt);
         }
         x = w.cx + lx + w.ox;
         z = w.cz + lz + w.oz;
@@ -272,7 +279,7 @@ export function createTraffic(scene, lightMats) {
         w.jump -= dt;
         w.phase += w.speed * dt * 5;
         const hop = w.jump > 0 ? Math.sin((w.jump / 0.55) * Math.PI) * 1.1 : Math.abs(Math.sin(w.phase)) * 0.09;
-        w.mesh.visible = Math.abs(x - camera.position.x) < 150 && Math.abs(z - camera.position.z) < 150;
+        w.mesh.visible = near(x, z, 150);
         w.mesh.position.set(x, CURB_H + hop, z);
         w.mesh.rotation.set(0, Math.atan2(tx * w.dir, tz * w.dir), w.jump > 0 ? 0 : Math.sin(w.phase) * 0.05);
       }

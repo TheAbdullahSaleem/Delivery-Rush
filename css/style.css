@@ -559,3 +559,58 @@ body.touch .touch-only-btn { display: flex !important; }
 @media (max-width: 360px) {
   .steer-card small { display: none; }
 }
+
+/* ---------- Split screen ---------- */
+.split-btn { }
+body.touch .split-btn { display: none; }
+.menu-buttons .row .btn { flex-direction: column; gap: 3px; font-size: 17px; padding: 8px 4px 9px; }
+.menu-buttons .row .btn .i { font-size: 22px; }
+.keys .wide { grid-column: 1 / -1; line-height: 1.9; }
+
+#split-hud { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 5; }
+body.versus #split-hud { display: block; }
+.vs-panel { position: absolute; overflow: hidden; }
+body.vs-wide #vs-panel-0 { left: 0; top: 0; width: 50%; height: 100%; }
+body.vs-wide #vs-panel-1 { left: 50%; top: 0; width: 50%; height: 100%; }
+body.vs-tall #vs-panel-0 { left: 0; top: 0; width: 100%; height: 50%; }
+body.vs-tall #vs-panel-1 { left: 0; top: 50%; width: 100%; height: 50%; }
+.vs-divider { position: absolute; background: var(--navy); }
+body.vs-wide .vs-divider { left: calc(50% - 2px); width: 4px; top: 0; bottom: 0; }
+body.vs-tall .vs-divider { top: calc(50% - 2px); height: 4px; left: 0; right: 0; }
+.vs-pop { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.vs-top { position: absolute; top: 12px; left: 12px; display: flex; align-items: center; gap: 9px; background: var(--panel); border-radius: 12px; padding: 5px 13px 5px 6px; box-shadow: 0 3px 0 var(--navy); }
+.vs-tag { font: 400 16px var(--display); color: #fff; border-radius: 8px; padding: 3px 9px 4px; background: #ff5a3c; }
+#vs-panel-1 .vs-tag, #vs-r-card-1 .vs-tag { background: #2d9cff; }
+.vs-top b { font: 400 25px var(--display); }
+.vs-top small { color: var(--muted); font-size: 12.5px; }
+.vs-panel.leading .vs-top { box-shadow: 0 0 0 3px var(--yellow), 0 3px 0 var(--navy); }
+.vs-target { position: absolute; top: 62px; left: 12px; max-width: calc(100% - 170px); background: var(--solid); border-radius: 9px; padding: 4px 11px; font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vs-target:empty { display: none; }
+.vs-map { position: absolute; top: 12px; right: 12px; width: 124px; height: 124px; border-radius: 50%; border: 4px solid var(--panel); box-shadow: 0 4px 0 var(--navy); overflow: hidden; background: #4fbfe0; }
+.vs-map canvas { width: 100%; height: 100%; display: block; }
+.vs-speed { position: absolute; right: 12px; bottom: 12px; width: 132px; background: var(--solid); border-radius: 11px; padding: 3px 11px 7px; text-align: right; line-height: 1.05; }
+.vs-speed b { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vs-speed small { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.vs-speed .bar { height: 7px; margin: 3px 0 0; }
+.vs-speed .bar > i { background: #48b6ff; }
+.vs-timer { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; background: var(--panel); border-radius: 14px; padding: 4px 16px 5px 12px; box-shadow: 0 4px 0 var(--navy); font-size: 20px; }
+.vs-timer b { font: 400 30px var(--display); font-variant-numeric: tabular-nums; }
+.vs-timer.low { background: var(--red); }
+#vs-countdown { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font: 400 clamp(80px, 14vw, 150px)/1 var(--display); color: var(--yellow); text-shadow: -4px -4px 0 var(--solid), 4px -4px 0 var(--solid), -4px 4px 0 var(--solid), 4px 4px 0 var(--solid), 0 10px 0 var(--solid); }
+#vs-countdown.tick { animation: tick 0.8s both; }
+.vs-pop .popup { top: 30%; }
+@media (max-width: 1000px), (max-height: 600px) {
+  .vs-map { width: 92px; height: 92px; border-width: 3px; }
+  .vs-top b { font-size: 20px; }
+  .vs-top small { display: none; }
+  .vs-target { top: 54px; max-width: calc(100% - 128px); font-size: 12px; }
+  .vs-speed { width: 104px; }
+  .vs-speed b { font-size: 22px; }
+}
+
+.vs-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vs-score { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--panel-2); border-radius: 12px; padding: 12px 8px; border: 3px solid transparent; }
+.vs-score.won { border-color: var(--yellow); }
+.vs-score b { font: 400 34px var(--display); }
+.vs-score small { color: var(--muted); }
+#vs-results { z-index: 20; }

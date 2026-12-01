@@ -35,6 +35,7 @@
     <symbol id="i-slider" viewBox="0 0 48 48"><rect x="3" y="16" width="42" height="16" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="30" cy="24" r="10" fill="currentColor"/><path d="M9 24h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
     <symbol id="i-steer" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="24" cy="24" r="19"/><path d="M24 24 6.5 27M24 24l17.5 3M24 24v18"/></g><circle cx="24" cy="24" r="5.5" fill="currentColor"/></symbol>
     <symbol id="i-tilt" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="6" width="18" height="34" rx="4" transform="rotate(-18 24 24)"/><path d="M6 17a20 20 0 0 0 0 16M42 15a20 20 0 0 1 0 16M3 30l3 3 3-4M45 18l-3-3-3 4"/></g></symbol>
+    <symbol id="i-two" viewBox="0 0 24 24"><circle cx="8" cy="7" r="3.5"/><circle cx="16.5" cy="8.5" r="3"/><path d="M1.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5zM15 20c0-2.2-.6-4-1.7-5.3 1-.6 2-.9 3.2-.9 3.2 0 5.5 2.4 5.5 6.2z"/></symbol>
     <!-- Logo mark: a parcel in a hurry -->
     <symbol id="i-parcel" viewBox="0 0 64 44"><g stroke="#1d2733" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M2 14h12M6 23h10M3 32h11" fill="none" stroke="#fff"/><path d="M23 11l17-8 21 8-17 8z" fill="#f0b96c"/><path d="M23 11v21l21 9V19z" fill="#d99a4e"/><path d="M44 19v22l17-10V11z" fill="#b97b36"/><path d="M32 7l20 8v10" fill="none" stroke="#fff3d9"/></g></symbol>
   </svg>
@@ -69,6 +70,7 @@
         <button class="btn primary huge" data-action="start"><svg class="i"><use href="#i-play"/></svg>Play</button>
         <div class="row">
           <button class="btn blue" data-action="freeroam"><svg class="i"><use href="#i-wheel"/></svg>Free drive</button>
+          <button class="btn red split-btn" data-action="versus" title="Two players on one keyboard"><svg class="i"><use href="#i-two"/></svg>2 Players</button>
           <button class="btn green" data-action="garage"><svg class="i"><use href="#i-wrench"/></svg>Garage</button>
         </div>
       </nav>
@@ -138,6 +140,27 @@
     <div id="countdown"></div>
   </section>
 
+  <!-- Split screen -->
+  <section id="split-hud">
+    <div class="vs-panel" id="vs-panel-0">
+      <div class="vs-pop" id="vs-pop-0"></div>
+      <div class="vs-top"><span class="vs-tag">P1</span><b id="vs-money-0">$0</b><small id="vs-count-0">0 delivered</small></div>
+      <div class="vs-target" id="vs-target-0"></div>
+      <div class="vs-map"><canvas id="vs-map-0"></canvas></div>
+      <div class="vs-speed"><div><b id="vs-speed-0">0</b><small>km/h</small></div><div class="bar"><i id="vs-nitro-0"></i></div></div>
+    </div>
+    <div class="vs-panel" id="vs-panel-1">
+      <div class="vs-pop" id="vs-pop-1"></div>
+      <div class="vs-top"><span class="vs-tag">P2</span><b id="vs-money-1">$0</b><small id="vs-count-1">0 delivered</small></div>
+      <div class="vs-target" id="vs-target-1"></div>
+      <div class="vs-map"><canvas id="vs-map-1"></canvas></div>
+      <div class="vs-speed"><div><b id="vs-speed-1">0</b><small>km/h</small></div><div class="bar"><i id="vs-nitro-1"></i></div></div>
+    </div>
+    <div class="vs-divider"></div>
+    <div class="vs-timer" id="vs-timer"><svg class="i"><use href="#i-clock"/></svg><b id="vs-time">3:00</b></div>
+    <div id="vs-countdown"></div>
+  </section>
+
   <!-- Touch controls -->
   <div id="touch">
     <div class="touch-left">
@@ -199,6 +222,22 @@
     </div>
   </section>
 
+  <!-- Split-screen results -->
+  <section id="vs-results" class="screen modal">
+    <div class="card dialog wide">
+      <h2 id="vs-winner">Player 1 wins!</h2>
+      <div class="vs-scores">
+        <div class="vs-score" id="vs-r-card-0"><span class="vs-tag">P1</span><b id="vs-r-money-0">$0</b><small id="vs-r-count-0"></small></div>
+        <div class="vs-score" id="vs-r-card-1"><span class="vs-tag">P2</span><b id="vs-r-money-1">$0</b><small id="vs-r-count-1"></small></div>
+      </div>
+      <p class="hint">Two-player races are just for fun: they don't change your saved money or progress.</p>
+      <div class="row">
+        <button class="btn primary" data-action="vs-again"><svg class="i"><use href="#i-redo"/></svg>Rematch</button>
+        <button class="btn" data-action="menu"><svg class="i"><use href="#i-home"/></svg>Menu</button>
+      </div>
+    </div>
+  </section>
+
   <!-- How to play -->
   <section id="howto" class="screen modal">
     <div class="card dialog wide">
@@ -229,6 +268,7 @@
           <div><kbd>R</kbd> Back to road</div>
           <div><kbd>P</kbd><kbd>Esc</kbd> Pause</div>
           <div><kbd>M</kbd> Mute</div>
+          <div class="wide"><b>2 Players:</b> P1 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>Space</kbd> drift <kbd>Left Shift</kbd> nitro · P2 arrows <kbd>Enter</kbd> drift <kbd>Right Shift</kbd> nitro. Game controllers work too.</div>
         </div>
         <p class="hint">Drifting and near misses refill nitro. 25 gold stars are hidden around the island, with a big bonus for finding them all.</p>
       </div>

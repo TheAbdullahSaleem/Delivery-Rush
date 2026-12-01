@@ -39,6 +39,7 @@ On a phone or tablet, the first Play asks how to steer (slider, steering wheel o
 - Near misses and drifting refill nitro.
 - Six vehicles, five upgrade tracks, paint colours and driver levels.
 - 25 hidden stars, a Free Drive mode, and day, sunset and night shifts.
+- **2 Players** (computers): split-screen race on one keyboard or with game controllers. Three minutes, shared parcels, most money wins. Player 1: WASD, Space drift, Left Shift nitro. Player 2: arrow keys, Enter drift, Right Shift nitro.
 - Progress is saved in the browser, or through the CrazyGames Data module on CrazyGames.
 
 ## Develop
@@ -52,6 +53,7 @@ npm run test:portal  # CrazyGames SDK events and iframe sizes
 npm run test:compat  # Chromium, Firefox and WebKit (first: npx playwright install firefox webkit)
 npm run test:audio   # every sound is audible and nothing clips
 npm run test:touch   # wheel, tilt and other touch options on phone and tablet sizes
+npm run test:split   # two-player split screen
 npm run package      # CrazyGames upload folder and zip
 npm run media        # cover images and preview videos
 ```
@@ -71,6 +73,7 @@ Edit files in `src/`, not `dist/`. Set `BROWSER_PATH` if the tests cannot find a
 | `src/camera.js`, `src/environment.js`, `src/effects.js` | Cameras, lighting and sky, particles |
 | `src/ui.js`, `src/input.js` | Menus, HUD and controls |
 | `src/audio.js`, `src/save.js` | Synthesised sound and music, saved progress |
+| `src/versus.js` | Two-player split screen |
 | `src/platform.js` | Optional CrazyGames SDK adapter |
 
 ## Credits

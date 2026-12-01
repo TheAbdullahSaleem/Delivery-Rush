@@ -14,7 +14,8 @@
     "media": "npm run build && node tools/make-media.js",
     "test:audio": "npm run build && node tools/test-audio.js",
     "test:compat": "npm run build && node tools/test-compat.js",
-    "test:touch": "npm run build && node tools/test-touch.js"
+    "test:touch": "npm run build && node tools/test-touch.js",
+    "test:split": "npm run build && node tools/test-split.js"
   },
   "dependencies": {
     "three": "^0.162.0"

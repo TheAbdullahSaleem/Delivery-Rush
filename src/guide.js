@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { damp, wrapAngle } from './util.js';
 
-export function createGuide(scene) {
+/** `layer` limits the arrow to cameras that enable that layer (split screen). */
+export function createGuide(scene, layer = 0) {
   // A notched navigation arrow, drawn pointing +Y and laid flat to point +Z
   const outline = new THREE.Shape(
     [[0, 1.15], [0.95, -0.75], [0, -0.3], [-0.95, -0.75]].map(([x, y]) => new THREE.Vector2(x, y)),
@@ -22,6 +23,7 @@ export function createGuide(scene) {
   tilt.add(yaw);
   tilt.visible = false;
   scene.add(tilt);
+  if (layer) tilt.traverse((o) => o.layers.set(layer));
 
   let heading = 0;
 

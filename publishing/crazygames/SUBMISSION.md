@@ -22,9 +22,9 @@ Upload the contents of `build/`, so that `index.html` is at the top level.
 - **Progress save:** turn this **on**. The game saves through the SDK Data module, which is disabled otherwise.
 - **Orientation:** landscape and portrait
 - **Mobile support:** yes (touch controls). See the note below before ticking it.
-- **Multiplayer:** no
+- **Multiplayer:** local only: 2-player split screen on one computer (no online play)
 - **Category:** Driving
-- **Suggested tags:** driving, car, delivery, 3D, low poly, arcade, single player
+- **Suggested tags:** driving, car, delivery, 3D, low poly, arcade, 2 player
 
 ## Title
 
@@ -38,7 +38,7 @@ Grab parcels, race across a low-poly island city and drop them off before the cl
 
 You're the newest courier on the island. Pick up parcels from shops, offices and parks, follow the arrow and the mini-map, and get them to the door before time runs out. Deliver back to back to build a combo worth up to 2.5× pay. Express orders pay more if you're quick, and fragile ones pay more if you don't crash.
 
-Spend your earnings on six vehicles, from a nimble scooter to a three-parcel truck, upgrade engines, handling, suspension, nitro and cargo space, and pick your paint. Find all 25 hidden stars, or take a relaxed free drive with no timer. Shifts run through day, sunset and night.
+Spend your earnings on six vehicles, from a nimble scooter to a three-parcel truck, upgrade engines, handling, suspension, nitro and cargo space, and pick your paint. Find all 25 hidden stars, take a relaxed free drive with no timer, or challenge a friend to a split-screen race on the same keyboard. Shifts run through day, sunset and night.
 
 ## Controls
 
@@ -52,6 +52,8 @@ Spend your earnings on six vehicles, from a nimble scooter to a three-parcel tru
 - R: back to the road
 - P or Esc: pause
 - M: mute
+
+**2 Players (split screen):** Player 1 uses W / A / S / D, Space to drift and Left Shift for nitro. Player 2 uses the arrow keys, Enter to drift and Right Shift for nitro. Game controllers also work.
 
 **Touch:** steer with a slider, a steering wheel or by tilting the phone; gas, brake, drift and nitro on the right. Players choose their steering on the first Play, and can change it, turn on auto accelerate, resize the buttons or swap sides from the pause menu or Settings.
 

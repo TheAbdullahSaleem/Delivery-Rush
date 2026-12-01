@@ -9,6 +9,49 @@ const KEYS = {
   boost: ['ShiftLeft', 'ShiftRight'],
 };
 
+/** Split screen: each player's own keys. */
+const PLAYER_KEYS = [
+  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], handbrake: ['Space'], boost: ['ShiftLeft'] },
+  {
+    up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'],
+    handbrake: ['Enter', 'NumpadEnter', 'ControlRight', 'Numpad0'], boost: ['ShiftRight', 'Slash'],
+  },
+];
+
+/** Connected game controllers, in slot order. */
+function gamepads() {
+  try {
+    return Array.from(navigator.getGamepads?.() || []).filter((p) => p && p.connected);
+  } catch {
+    return [];
+  }
+}
+
+/** Standard layout: stick or d-pad steers, RT or A gas, LT or B brake, X or RB drift, Y or LB nitro. */
+function padControls(pad) {
+  const value = (n) => pad.buttons[n]?.value ?? 0;
+  const down = (n) => Boolean(pad.buttons[n]?.pressed) || value(n) > 0.4;
+  const axis = pad.axes[0] ?? 0;
+  let steer = Math.abs(axis) > 0.18 ? (axis - Math.sign(axis) * 0.18) / 0.82 : 0;
+  if (down(14)) steer = -1;
+  if (down(15)) steer = 1;
+  return {
+    throttle: value(7) > 0.15 || down(0) ? 1 : 0,
+    brake: value(6) > 0.15 || down(1) ? 1 : 0,
+    steer,
+    handbrake: down(2) || down(5),
+    boost: down(3) || down(4),
+  };
+}
+
+const merge = (a, b) => ({
+  throttle: Math.max(a.throttle, b.throttle),
+  brake: Math.max(a.brake, b.brake),
+  steer: clamp(a.steer + b.steer, -1, 1),
+  handbrake: a.handbrake || b.handbrake,
+  boost: a.boost || b.boost,
+});
+
 /** Pointer capture is a nicety; some browsers throw if the touch already ended. */
 const capture = (element, id) => {
   try {
@@ -30,7 +73,9 @@ export function createInput(handlers) {
     }
     const scrollKey = e.code === 'Space' || e.code.startsWith('Arrow');
     // Space still needs to activate a focused menu button
-    if (scrollKey && (handlers.isDriving() || !(e.target instanceof HTMLButtonElement))) e.preventDefault();
+    // Player 2's drift and nitro keys would otherwise press buttons or open quick-find
+    const playerKey = handlers.isDriving() && ['Enter', 'NumpadEnter', 'Slash', 'ControlRight'].includes(e.code);
+    if ((scrollKey && (handlers.isDriving() || !(e.target instanceof HTMLButtonElement))) || playerKey) e.preventDefault();
     held.add(e.code);
     if (!e.repeat) handlers.press(e.code, e);
   });
@@ -210,13 +255,31 @@ export function createInput(handlers) {
       const steerTouch = mode === 'tilt' ? tiltSteer() : touch.steer;
       // Auto accelerate only applies to the on-screen controls
       const cruise = autoGas && document.body.classList.contains('touch') && !touch.brake && !any('down');
-      return {
+      const keys = {
         throttle: any('up') || touch.gas || cruise ? 1 : 0,
         brake: any('down') || touch.brake ? 1 : 0,
         steer: clamp(steerKeys + steerTouch, -1, 1), // +1 = right
         handbrake: any('handbrake') || touch.drift,
         boost: any('boost') || touch.boost,
       };
+      const pad = gamepads()[0];
+      return pad ? merge(keys, padControls(pad)) : keys;
+    },
+
+    /** Split screen: one player's keys, plus a controller (P2 gets it if there is only one). */
+    readPlayer(index) {
+      const keys = PLAYER_KEYS[index];
+      const on = (name) => keys[name].some((code) => held.has(code));
+      const own = {
+        throttle: on('up') ? 1 : 0,
+        brake: on('down') ? 1 : 0,
+        steer: (on('right') ? 1 : 0) - (on('left') ? 1 : 0),
+        handbrake: on('handbrake'),
+        boost: on('boost'),
+      };
+      const pads = gamepads();
+      const pad = pads.length >= 2 ? pads[index] : pads.length === 1 && index === 1 ? pads[0] : null;
+      return pad ? merge(own, padControls(pad)) : own;
     },
   };
 }

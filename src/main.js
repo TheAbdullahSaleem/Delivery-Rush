@@ -17,6 +17,7 @@ import { createMinimap, findRoute } from './minimap.js';
 import { createParticles, createSkidMarks } from './effects.js';
 import { createCameraRig } from './camera.js';
 import { createGuide } from './guide.js';
+import { createVersus } from './versus.js';
 import { platform } from './platform.js';
 import { clamp, money } from './util.js';
 
@@ -127,9 +128,17 @@ async function boot() {
   window.addEventListener('touchstart', () => document.body.classList.add('touch'), { passive: true });
 
   const input = createInput({
-    isDriving: () => mode === 'playing' && !modals.length,
+    isDriving: () => (mode === 'playing' || mode === 'versus') && !modals.length,
     press: onKey,
   });
+
+  // Split-screen two-player races
+  const versus = createVersus({
+    scene, city, renderer, traffic, props, particles, environment, audio, input, save,
+    firstPlayer: player,
+    onFinish: (result) => endVersus(result),
+  });
+  let splitActive = false;
 
   // ---------------- Settings ----------------
   function qualityName() {
@@ -141,7 +150,8 @@ async function boot() {
   function applyQuality() {
     const q = QUALITY[qualityName()];
     // Cap the total pixels drawn, so a big monitor cannot overwhelm a weak GPU
-    const area = Math.max(1, window.innerWidth * window.innerHeight);
+    // Split screen draws the city twice, so it gets a smaller pixel budget
+    const area = Math.max(1, window.innerWidth * window.innerHeight) / (splitActive ? 0.7 : 1);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio, Math.sqrt(q.pixels / area)));
     renderer.setSize(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), false);
     environment.setShadows(q.shadows);
@@ -176,12 +186,14 @@ async function boot() {
 
   // ---------------- Screens ----------------
   function baseScreen() {
-    return { menu: 'menu', garage: 'garage', paused: 'pause', results: 'results' }[mode];
+    return { menu: 'menu', garage: 'garage', paused: 'pause', results: 'results', vsresults: 'vs-results' }[mode];
   }
 
   function refreshScreens() {
-    platform.setPlaying(mode === 'playing' && !modals.length);
-    audio.setScene(mode === 'playing' ? 'drive' : mode === 'paused' ? 'paused' : 'menu');
+    const racing = mode === 'playing' || mode === 'versus';
+    platform.setPlaying(racing && !modals.length);
+    audio.setScene(racing ? 'drive' : mode === 'paused' ? 'paused' : 'menu');
+    document.body.classList.toggle('versus', mode === 'versus' || (mode === 'paused' && pausedFrom === 'versus'));
     ui.show(...[baseScreen(), ...modals].filter(Boolean));
   }
 
@@ -258,7 +270,47 @@ async function boot() {
     refreshScreens();
   }
 
+  function leaveSplit() {
+    if (!splitActive) return;
+    versus.stop();
+    splitActive = false;
+    applyQuality();
+  }
+
+  function startVersus() {
+    if (shiftOpen) commitShift();
+    mode = 'versus';
+    modals.length = 0;
+    missions.stop();
+    input.releaseAll();
+    applyTime();
+    splitActive = true;
+    applyQuality();
+    ui.setDriving(false);
+    versus.start();
+    refreshScreens();
+  }
+
+  function endVersus(result) {
+    mode = 'vsresults';
+    modals.length = 0;
+    input.releaseAll();
+    audio.drive(false);
+    const [a, b] = result;
+    const winner = a.money === b.money ? -1 : a.money > b.money ? 0 : 1;
+    document.getElementById('vs-winner').textContent = winner < 0 ? "It's a draw!" : `${result[winner].name} wins!`;
+    result.forEach((r, i) => {
+      document.getElementById(`vs-r-money-${i}`).textContent = money(r.money);
+      document.getElementById(`vs-r-count-${i}`).textContent = `${r.deliveries} delivered`;
+      document.getElementById(`vs-r-card-${i}`).classList.toggle('won', winner === i);
+    });
+    if (winner < 0) audio.gameOver();
+    else audio.levelUp();
+    refreshScreens();
+  }
+
   function toMenu() {
+    leaveSplit();
     mode = 'menu';
     modals.length = 0;
     missions.stop();
@@ -322,8 +374,8 @@ async function boot() {
   }
 
   function pause() {
-    if (mode !== 'playing') return;
-    pausedFrom = 'playing';
+    if (mode !== 'playing' && mode !== 'versus') return;
+    pausedFrom = mode;
     mode = 'paused';
     modals.length = 0;
     input.releaseAll();
@@ -471,12 +523,12 @@ async function boot() {
     if (code === 'Escape' || code === 'KeyP') {
       pendingStart = null;
       if (modals.length) closeModal();
-      else if (mode === 'playing') pause();
+      else if (mode === 'playing' || mode === 'versus') pause();
       else if (mode === 'paused') resume();
-      else if (code === 'Escape' && (mode === 'garage' || mode === 'results')) toMenu();
+      else if (code === 'Escape' && (mode === 'garage' || mode === 'results' || mode === 'vsresults')) toMenu();
       return;
     }
-    if (mode !== 'playing' || modals.length) return;
+    if ((mode !== 'playing' && mode !== 'versus') || modals.length) return;
     if (code === 'KeyH') {
       audio.horn();
       // Honking makes nearby pedestrians step aside
@@ -533,17 +585,25 @@ async function boot() {
     },
     pause,
     resume,
+    versus: startVersus,
+    'vs-again': startVersus,
     unstick() {
+      if (pausedFrom === 'versus') {
+        resume();
+        versus.unstickAll();
+        return;
+      }
       resume();
       player.unstick();
       skids.clear();
       rig.snap(player, save.data.settings.camera);
     },
     restart() {
+      if (pausedFrom === 'versus') return startVersus();
       if (save.data.settings.steer === 'tilt') startTilt();
       startShift(freeRoam);
     },
-    end: () => endShift(true),
+    end: () => (pausedFrom === 'versus' && mode === 'paused' ? versus.finish() : endShift(true)),
     again() {
       if (save.data.settings.steer === 'tilt') startTilt();
       startShift(freeRoam);
@@ -845,13 +905,15 @@ async function boot() {
   function frame(dt, draw = true) {
     time += dt;
     const settings = save.data.settings;
-    const frozen = mode === 'paused' || mode === 'results';
+    const frozen = mode === 'paused' || mode === 'results' || mode === 'vsresults';
 
     if (mode === 'playing' && !modals.length) updatePlaying(dt);
+    else if (mode === 'versus' && !modals.length) versus.update(dt);
     else audio.drive(false);
 
     if (!frozen) {
-      traffic.update(dt, mode === 'playing' ? player : null, rig.camera, (car) => {
+      const split = mode === 'versus';
+      traffic.update(dt, mode === 'playing' ? player : split ? versus.players : null, split ? versus.cameras : rig.camera, (car) => {
         const d = Math.hypot(car.x - player.x, car.z - player.z);
         if (d < 30) audio.horn(0.5);
       });
@@ -889,8 +951,12 @@ async function boot() {
       headlight.rotation.y = player.heading;
     }
 
-    environment.update(time, mode === 'menu' ? { x: 0, z: 0 } : player, rig.camera);
-    if (draw) renderer.render(scene, rig.camera);
+    if (splitActive) {
+      if (draw) versus.render();
+    } else {
+      environment.update(time, mode === 'menu' ? { x: 0, z: 0 } : player, rig.camera);
+      if (draw) renderer.render(scene, rig.camera);
+    }
     autoTune(dt);
   }
 
@@ -927,7 +993,7 @@ async function boot() {
   // Inspection hooks for automated tests (only with ?debug in the URL)
   if (new URLSearchParams(location.search).has('debug')) {
     window.__game = {
-      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio,
+      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio, versus,
       get target() { return target; },
       freeze(value) { frozen = value; },
       step(dt) { frame(dt); },

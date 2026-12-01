@@ -24,7 +24,7 @@ function beamTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
-function createMarkerFactory(scene) {
+export function createMarkerFactory(scene) {
   const texture = beamTexture();
   const beamGeo = new THREE.CylinderGeometry(3.2, 3.2, 15, 24, 1, true).translate(0, 7.5, 0);
   const ringGeo = new THREE.RingGeometry(3.4, 4.5, 36).rotateX(-Math.PI / 2);
