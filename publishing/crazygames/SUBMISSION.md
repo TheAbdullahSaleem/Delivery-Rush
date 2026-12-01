@@ -53,7 +53,7 @@ Spend your earnings on six vehicles, from a nimble scooter to a three-parcel tru
 - P or Esc: pause
 - M: mute
 
-**Touch:** steer with a slider, a steering wheel or by tilting the phone; gas, brake, drift and nitro on the right. Settings also has auto accelerate, button sizes and a left-handed layout.
+**Touch:** steer with a slider, a steering wheel or by tilting the phone; gas, brake, drift and nitro on the right. Players choose their steering on the first Play, and can change it, turn on auto accelerate, resize the buttons or swap sides from the pause menu or Settings.
 
 ## Before you press submit
 

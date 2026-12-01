@@ -29,7 +29,7 @@ Current Chrome, Edge, Firefox and Safari on desktop, phones and tablets. The gam
 | Back to road | R | Pause menu |
 | Pause / mute | P or Esc / M | Pause button |
 
-On touch screens, Settings also has auto accelerate, three button sizes and a left-handed layout.
+On a phone or tablet, the first Play asks how to steer (slider, steering wheel or tilt). Change it any time from the pause menu or Settings → Phone controls, which also has auto accelerate, button sizes and a left-handed layout.
 
 ## The game
 
