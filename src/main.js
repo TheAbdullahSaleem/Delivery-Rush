@@ -117,6 +117,7 @@ async function boot() {
   let slowTime = 0;
   let frameAvg = 1 / 60;
   let hintTime = 0;
+  let pendingStart = null;
 
   // Prefer the site's device information; otherwise ask about the main pointer
   const coarse = platform.device
@@ -202,8 +203,8 @@ async function boot() {
       if (working || save.data.settings.steer !== 'tilt') return;
       save.data.settings.steer = 'wheel';
       save.write();
-      document.getElementById('s-steer').value = 'wheel';
       applyControls();
+      showControls();
       ui.toast("Tilt steering isn't available here, so the steering wheel is on instead.", 4);
     });
   }
@@ -217,15 +218,39 @@ async function boot() {
       document.getElementById('s-time').value = s.time;
       document.getElementById('s-camera').value = s.camera;
       document.getElementById('s-shake').checked = s.shake;
-      document.getElementById('s-steer').value = s.steer;
-      document.getElementById('s-size').value = s.touchSize;
-      document.getElementById('s-autogas').checked = s.autoGas;
-      document.getElementById('s-swap').checked = s.swap;
       // Erasing progress mid-shift would corrupt the running shift
       document.getElementById('s-reset').style.display = shiftOpen ? 'none' : '';
     }
+    if (id === 'controls') {
+      const s = save.data.settings;
+      document.getElementById('s-size').value = s.touchSize;
+      document.getElementById('s-autogas').checked = s.autoGas;
+      document.getElementById('s-swap').checked = s.swap;
+      document.getElementById('controls-done').textContent = pendingStart ? "Let's drive" : 'Done';
+      showControls();
+    }
     modals.push(id);
     refreshScreens();
+  }
+
+  /** Highlights the chosen steering style in the picker. */
+  function showControls() {
+    for (const card of document.querySelectorAll('.steer-card')) {
+      card.classList.toggle('active', card.dataset.id === save.data.settings.steer);
+    }
+  }
+
+  /** On a phone's first Play, ask how they want to steer before driving. */
+  function play(free) {
+    if (document.body.classList.contains('touch') && !save.data.settings.controlsChosen) {
+      pendingStart = { free };
+      save.data.settings.controlsChosen = true;
+      save.write();
+      openModal('controls');
+      return;
+    }
+    if (save.data.settings.steer === 'tilt') startTilt();
+    startShift(free);
   }
 
   function closeModal() {
@@ -444,6 +469,7 @@ async function boot() {
       if (mode === 'playing') ui.toast(save.data.settings.muted ? 'Sound off' : 'Sound on', 1.4);
     }
     if (code === 'Escape' || code === 'KeyP') {
+      pendingStart = null;
       if (modals.length) closeModal();
       else if (mode === 'playing') pause();
       else if (mode === 'paused') resume();
@@ -480,20 +506,31 @@ async function boot() {
 
   const actions = {
     sound: () => setSound(!save.data.settings.muted),
-    start() {
-      if (save.data.settings.steer === 'tilt') startTilt();
-      startShift(false);
+    start: () => play(false),
+    freeroam: () => play(true),
+    controls: () => openModal('controls'),
+    'pick-steer'(id) {
+      save.data.settings.steer = id;
+      save.write();
+      applyControls();
+      showControls();
+      if (id === 'tilt') startTilt();
     },
-    freeroam() {
-      if (save.data.settings.steer === 'tilt') startTilt();
-      startShift(true);
+    'controls-done'() {
+      closeModal();
+      const start = pendingStart;
+      pendingStart = null;
+      if (start) play(start.free);
     },
     garage: toGarage,
     'garage-back': toMenu,
     menu: toMenu,
     howto: () => openModal('howto'),
     settings: () => openModal('settings'),
-    'close-modal': closeModal,
+    'close-modal'() {
+      pendingStart = null;
+      closeModal();
+    },
     pause,
     resume,
     unstick() {
@@ -589,7 +626,6 @@ async function boot() {
       }
       if (key === 'time') applyTime();
       if (['steer', 'touchSize', 'autoGas', 'swap'].includes(key)) applyControls();
-      if (key === 'steer' && save.data.settings.steer === 'tilt') startTilt();
     });
   };
   bindSetting('s-sfx', 'sfx', (el) => Number(el.value));
@@ -598,7 +634,6 @@ async function boot() {
   bindSetting('s-time', 'time', (el) => el.value);
   bindSetting('s-camera', 'camera', (el) => Number(el.value));
   bindSetting('s-shake', 'shake', (el) => el.checked);
-  bindSetting('s-steer', 'steer', (el) => el.value);
   bindSetting('s-size', 'touchSize', (el) => el.value);
   bindSetting('s-autogas', 'autoGas', (el) => el.checked);
   bindSetting('s-swap', 'swap', (el) => el.checked);

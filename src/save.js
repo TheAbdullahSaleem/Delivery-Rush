@@ -16,7 +16,7 @@ function defaults() {
     tokens: [],
     stats: { deliveries: 0, shifts: 0, bestEarnings: 0, bestCombo: 0, bestDeliveries: 0, distance: 0 },
     settings: { sfx: 0.8, music: 0.45, quality: 'auto', time: 'auto', camera: 0, shake: true, muted: false,
-      steer: 'slider', touchSize: 'normal', autoGas: false, swap: false },
+      steer: 'slider', touchSize: 'normal', autoGas: false, swap: false, controlsChosen: false },
   };
 }
 
@@ -55,6 +55,7 @@ function sanitize(raw) {
   if (['small', 'normal', 'large'].includes(s.touchSize)) d.settings.touchSize = s.touchSize;
   if (typeof s.autoGas === 'boolean') d.settings.autoGas = s.autoGas;
   if (typeof s.swap === 'boolean') d.settings.swap = s.swap;
+  if (typeof s.controlsChosen === 'boolean') d.settings.controlsChosen = s.controlsChosen;
   return d;
 }
 

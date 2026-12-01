@@ -432,6 +432,10 @@ for (const [name, width, height] of [['portrait', 390, 844], ['landscape', 844, 
   await sleep(500);
   await page.tap('#menu [data-action="start"]');
   await sleep(400);
+  if (await g('document.getElementById("controls").classList.contains("show")')) {
+    await page.tap('#controls-done');
+    await sleep(300);
+  }
   await g('__game.advance(3.2); __game.player.place(-93.4, -60, 0)');
   const gas = await (await page.$('[data-touch="gas"]')).boundingBox();
   const pad = await (await page.$('#steer-pad')).boundingBox();

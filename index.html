@@ -32,6 +32,9 @@
     <symbol id="i-lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a5 5 0 0 1 5 5v3h2v12H5V10h2V7a5 5 0 0 1 5-5zm0 3a2 2 0 0 0-2 2v3h4V7a2 2 0 0 0-2-2z"/></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9.5 9.5 0 0 1 0 13"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M16 9l6 6M22 9l-6 6"/></symbol>
+    <symbol id="i-slider" viewBox="0 0 48 48"><rect x="3" y="16" width="42" height="16" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="30" cy="24" r="10" fill="currentColor"/><path d="M9 24h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-steer" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="24" cy="24" r="19"/><path d="M24 24 6.5 27M24 24l17.5 3M24 24v18"/></g><circle cx="24" cy="24" r="5.5" fill="currentColor"/></symbol>
+    <symbol id="i-tilt" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="6" width="18" height="34" rx="4" transform="rotate(-18 24 24)"/><path d="M6 17a20 20 0 0 0 0 16M42 15a20 20 0 0 1 0 16M3 30l3 3 3-4M45 18l-3-3-3 4"/></g></symbol>
     <!-- Logo mark: a parcel in a hurry -->
     <symbol id="i-parcel" viewBox="0 0 64 44"><g stroke="#1d2733" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M2 14h12M6 23h10M3 32h11" fill="none" stroke="#fff"/><path d="M23 11l17-8 21 8-17 8z" fill="#f0b96c"/><path d="M23 11v21l21 9V19z" fill="#d99a4e"/><path d="M44 19v22l17-10V11z" fill="#b97b36"/><path d="M32 7l20 8v10" fill="none" stroke="#fff3d9"/></g></symbol>
   </svg>
@@ -159,8 +162,9 @@
       <button class="btn" data-action="unstick"><svg class="i"><use href="#i-road"/></svg>Back to road</button>
       <button class="btn" data-action="restart"><svg class="i"><use href="#i-redo"/></svg>Restart</button>
       <div class="row">
-        <button class="btn" data-action="howto"><svg class="i"><use href="#i-help"/></svg>Help</button>
         <button class="btn" data-action="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+        <button class="btn square" data-action="howto" aria-label="How to play" title="How to play"><svg class="i"><use href="#i-help"/></svg></button>
+        <button class="btn square touch-only-btn" data-action="controls" aria-label="Phone controls" title="Phone controls"><svg class="i"><use href="#i-steer"/></svg></button>
         <button class="btn square sound-toggle" data-action="sound" aria-label="Sound on or off" title="Sound (M)"><svg class="i snd-on"><use href="#i-sound"/></svg><svg class="i snd-off"><use href="#i-mute"/></svg></button>
       </div>
       <button class="btn red" data-action="end"><svg class="i"><use href="#i-exit"/></svg>Quit shift</button>
@@ -248,18 +252,28 @@
         <select id="s-camera"><option value="0">Chase</option><option value="1">High chase</option><option value="2">Top down</option></select>
       </label>
       <label class="field">Screen shake<input type="checkbox" id="s-shake"></label>
-      <div class="touch-only">
-        <label class="field">Steering
-          <select id="s-steer"><option value="slider">Slider</option><option value="wheel">Steering wheel</option><option value="tilt">Tilt phone</option></select>
-        </label>
-        <label class="field">Button size
-          <select id="s-size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select>
-        </label>
-        <label class="field">Auto accelerate<input type="checkbox" id="s-autogas"></label>
-        <label class="field">Swap sides<input type="checkbox" id="s-swap"></label>
-      </div>
+      <button class="btn" data-action="controls"><svg class="i"><use href="#i-steer"/></svg>Phone controls</button>
       <button class="btn primary" data-action="close-modal">Done</button>
       <button class="link" data-action="reset" id="s-reset">Reset progress</button>
+    </div>
+  </section>
+
+  <!-- Phone controls -->
+  <section id="controls" class="screen modal">
+    <div class="card dialog wide">
+      <h2>Choose your controls</h2>
+      <p class="hint">How would you like to steer? You can change this any time from Settings or the pause menu.</p>
+      <div class="steer-cards">
+        <button class="steer-card" data-action="pick-steer" data-id="slider"><svg class="i"><use href="#i-slider"/></svg><b>Slider</b><small>Slide your thumb left and right</small></button>
+        <button class="steer-card" data-action="pick-steer" data-id="wheel"><svg class="i"><use href="#i-steer"/></svg><b>Wheel</b><small>Turn an on-screen steering wheel</small></button>
+        <button class="steer-card" data-action="pick-steer" data-id="tilt"><svg class="i"><use href="#i-tilt"/></svg><b>Tilt</b><small>Turn the phone itself</small></button>
+      </div>
+      <label class="field">Auto accelerate<input type="checkbox" id="s-autogas"></label>
+      <label class="field">Button size
+        <select id="s-size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select>
+      </label>
+      <label class="field">Left-handed (swap sides)<input type="checkbox" id="s-swap"></label>
+      <button class="btn primary" data-action="controls-done" id="controls-done">Done</button>
     </div>
   </section>
 

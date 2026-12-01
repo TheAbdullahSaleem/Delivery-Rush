@@ -103,6 +103,12 @@ for (const [engine, type, options] of ENGINES) {
     await page.waitForTimeout(260);
     await page.click(selector, { timeout: 20000 });
     await page.waitForTimeout(60);
+    // A phone's first Play asks how to steer: keep the default and drive
+    if (selector.endsWith('[data-action="start"]') && await page.evaluate(() => document.getElementById('controls').classList.contains('show'))) {
+      await page.waitForTimeout(260);
+      await page.click('#controls-done');
+      await page.waitForTimeout(60);
+    }
   };
 
   // ---- Full flow once per engine -------------------------------------------

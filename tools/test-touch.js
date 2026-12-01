@@ -70,7 +70,7 @@ const touches = (cdp, type, points) => cdp.send('Input.dispatchTouchEvent', { ty
 {
   const { page, context } = await open(1366, 768, false, { autoGas: true, steer: 'wheel' });
   await tap(page, '#menu [data-action="settings"]');
-  check(await g(page, 'getComputedStyle(document.querySelector(".touch-only")).display') === 'none', 'desktop: touch settings stay hidden');
+  check(await g(page, 'getComputedStyle(document.querySelector(".touch-only-btn")).display') === 'none', 'desktop: phone-only buttons stay hidden');
   await tap(page, '#settings [data-action="close-modal"]');
   await drive(page);
   await g(page, '__game.advance(1)');
@@ -82,24 +82,21 @@ const touches = (cdp, type, points) => cdp.send('Input.dispatchTouchEvent', { ty
   await context.close();
 }
 
-// ---- Choosing options in Settings ---------------------------------------------
+// ---- First Play on a phone asks how to steer ------------------------------------
 {
   const { page, context, cdp } = await open(844, 390, true);
-  await tap(page, '#menu [data-action="settings"]');
-  check(await g(page, 'getComputedStyle(document.querySelector(".touch-only")).display') !== 'none', 'phone: touch settings are shown');
-  check(await g(page, 'document.getElementById("s-steer").value') === 'slider', 'default steering is the slider');
-  const done = await page.evaluate(() => {
-    const b = document.querySelector('#settings [data-action="close-modal"]').getBoundingClientRect();
-    const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-    return Boolean(hit && hit.closest('[data-action="close-modal"]'));
-  });
-  check(done, 'phone: Done button reachable in the longer settings');
-  await page.select('#s-steer', 'wheel');
-  await page.$eval('#s-autogas', (el) => el.click());
-  await page.screenshot({ path: join(shots, 'settings-844x390.png') });
+  await tap(page, '#menu [data-action="start"]');
+  check(await g(page, 'document.getElementById("controls").classList.contains("show") && __game.mode === "menu"'),
+    'phone: first Play opens the controls picker');
+  check(await g(page, 'document.querySelector(".steer-card.active").dataset.id') === 'slider', 'slider is picked by default');
+  check(await g(page, 'document.getElementById("controls-done").textContent') === "Let's drive", 'picker offers to start driving');
+  await page.screenshot({ path: join(shots, 'picker-844x390.png') });
+  await tap(page, '.steer-card[data-id="wheel"]');
+  await tap(page, '#s-autogas');
   check(await g(page, 'document.body.classList.contains("ctl-wheel") && __game.save.data.settings.autoGas'), 'wheel and auto accelerate apply and save');
-  await tap(page, '#settings [data-action="close-modal"]');
-  await drive(page);
+  await tap(page, '#controls-done');
+  check(await g(page, '__game.mode') === 'playing', 'Let\'s drive starts the shift');
+  await g(page, '__game.advance(3.3); __game.player.place(-93.4, -60, 0); __game.advance(0.05)');
 
   // Auto accelerate: no pedals touched, the car still goes
   await g(page, '__game.advance(1.2)');
@@ -139,23 +136,51 @@ const touches = (cdp, type, points) => cdp.send('Input.dispatchTouchEvent', { ty
   await g(page, '__game.advance(0.5)');
   check(await g(page, '__game.player.heading') > h1 + 0.2 && await g(page, '__game.player.boost') < 0.95, 'wheel left plus nitro together');
   await touches(cdp, 'touchEnd', []);
+
+  // The pause menu has a controls button on phones, and the picker no longer blocks Play
+  await tap(page, '#pause-btn');
+  check(await g(page, 'getComputedStyle(document.querySelector("#pause .touch-only-btn")).display') !== 'none', 'pause menu has a controls button');
+  await tap(page, '#pause [data-action="controls"]');
+  check(await g(page, 'document.getElementById("controls").classList.contains("show")'), 'it opens the picker mid-shift');
+  await tap(page, '.steer-card[data-id="slider"]');
+  await tap(page, '#controls-done');
+  check(await g(page, '!document.body.classList.contains("ctl-wheel") && __game.mode === "paused"'), 'switching back to the slider works');
+  await tap(page, '#pause [data-action="end"]');
+  await tap(page, '#results [data-action="menu"]');
+  await tap(page, '#menu [data-action="start"]');
+  check(await g(page, '__game.mode') === 'playing', 'second Play goes straight to driving');
+  await context.close();
+}
+
+// ---- Settings shows a Phone controls button on every device ----------------------
+{
+  const { page, context } = await open(1366, 768, false);
+  await tap(page, '#menu [data-action="settings"]');
+  await tap(page, '#settings [data-action="controls"]');
+  check(await g(page, 'document.getElementById("controls").classList.contains("show")'), 'desktop: Settings opens the phone controls');
+  await tap(page, '#controls-done');
+  await tap(page, '#settings [data-action="close-modal"]');
+  await tap(page, '#menu [data-action="start"]');
+  check(await g(page, '__game.mode') === 'playing', 'desktop: Play never shows the picker');
   await context.close();
 }
 
 // ---- Tilt steering ------------------------------------------------------------
 {
-  const { page, context } = await open(844, 390, true);
+  const { page, context } = await open(844, 390, true, { controlsChosen: true });
   const tilt = (beta, gamma = 0) => page.evaluate((b, c) => {
     window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: b, gamma: c }));
   }, beta, gamma);
   await tap(page, '#menu [data-action="settings"]');
-  await page.select('#s-steer', 'tilt');
+  await tap(page, '#settings [data-action="controls"]');
+  await tap(page, '.steer-card[data-id="tilt"]');
   for (let i = 0; i < 4; i++) {
     await tilt(6);
     await sleep(100);
   }
   await sleep(1500);
   check(await g(page, '__game.save.data.settings.steer') === 'tilt', 'tilt stays on when the sensor reports');
+  await tap(page, '#controls-done');
   await tap(page, '#settings [data-action="close-modal"]');
   await tap(page, '#menu [data-action="start"]');
   await tilt(6); // how the player is holding the phone at GO becomes straight ahead
@@ -177,11 +202,13 @@ const touches = (cdp, type, points) => cdp.send('Input.dispatchTouchEvent', { ty
   // No sensor (desktop browsers, or a site that blocks it): fall back to the wheel
   const { page, context } = await open(844, 390, true);
   await tap(page, '#menu [data-action="settings"]');
-  await page.select('#s-steer', 'tilt');
+  await tap(page, '#settings [data-action="controls"]');
+  await tap(page, '.steer-card[data-id="tilt"]');
   await sleep(1800);
   check(await g(page, '__game.save.data.settings.steer') === 'wheel' && await g(page, 'document.body.classList.contains("ctl-wheel")'),
     'without a tilt sensor it switches to the wheel');
   check((await g(page, 'document.getElementById("toast").textContent')).includes('steering wheel'), 'and tells the player why');
+  check(await g(page, 'document.querySelector(".steer-card.active").dataset.id') === 'wheel', 'the picker shows the wheel as chosen');
   await context.close();
 }
 
@@ -194,7 +221,7 @@ const OPTIONS = [
 for (const [width, height] of DEVICES) {
   for (const option of OPTIONS) {
     const label = `${width}x${height} ${JSON.stringify(option)}`;
-    const { page, context } = await open(width, height, true, option);
+    const { page, context } = await open(width, height, true, { ...option, controlsChosen: true });
     try {
       await drive(page);
       await g(page, `(() => {
@@ -234,6 +261,23 @@ for (const [width, height] of DEVICES) {
     }
     await context.close();
   }
+}
+
+for (const [width, height] of DEVICES) {
+  const { page, context } = await open(width, height, true);
+  await tap(page, '#menu [data-action="start"]');
+  await sleep(300);
+  const problems = await page.evaluate(() => {
+    const out = [];
+    for (const e of document.querySelectorAll('#controls .steer-card, #controls-done')) {
+      const r = e.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!hit || !e.contains(hit)) out.push(`${e.textContent.trim().slice(0, 12)} unreachable`);
+    }
+    return out;
+  });
+  check(!problems.length, `picker fits ${width}x${height}`, problems.join(', '));
+  await context.close();
 }
 
 check(!errors.length, 'no script errors', errors.slice(0, 4).join(' | '));
