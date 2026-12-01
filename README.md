@@ -21,13 +21,15 @@ Current Chrome, Edge, Firefox and Safari on desktop, phones and tablets. The gam
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Accelerate / brake & reverse | W / S or ↑ / ↓ | Gas / Brake |
-| Steer | A / D or ← / → | Steering pad |
+| Steer | A / D or ← / → | Slider, steering wheel or tilt (choose in Settings) |
 | Drift | Space | Drift |
 | Nitro | Shift | Bolt button |
 | Horn | H | Horn |
 | Camera | C | Settings |
 | Back to road | R | Pause menu |
 | Pause / mute | P or Esc / M | Pause button |
+
+On touch screens, Settings also has auto accelerate, three button sizes and a left-handed layout.
 
 ## The game
 
@@ -49,6 +51,7 @@ npm test             # play through the game in headless Edge or Chrome
 npm run test:portal  # CrazyGames SDK events and iframe sizes
 npm run test:compat  # Chromium, Firefox and WebKit (first: npx playwright install firefox webkit)
 npm run test:audio   # every sound is audible and nothing clips
+npm run test:touch   # wheel, tilt and other touch options on phone and tablet sizes
 npm run package      # CrazyGames upload folder and zip
 npm run media        # cover images and preview videos
 ```

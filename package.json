@@ -13,7 +13,8 @@
     "test:portal": "npm run package && node tools/test-portal.js",
     "media": "npm run build && node tools/make-media.js",
     "test:audio": "npm run build && node tools/test-audio.js",
-    "test:compat": "npm run build && node tools/test-compat.js"
+    "test:compat": "npm run build && node tools/test-compat.js",
+    "test:touch": "npm run build && node tools/test-touch.js"
   },
   "dependencies": {
     "three": "^0.162.0"

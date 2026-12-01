@@ -53,7 +53,7 @@ Spend your earnings on six vehicles, from a nimble scooter to a three-parcel tru
 - P or Esc: pause
 - M: mute
 
-**Touch:** steering pad on the left; gas, brake, drift and nitro on the right.
+**Touch:** steer with a slider, a steering wheel or by tilting the phone; gas, brake, drift and nitro on the right. Settings also has auto accelerate, button sizes and a left-handed layout.
 
 ## Before you press submit
 

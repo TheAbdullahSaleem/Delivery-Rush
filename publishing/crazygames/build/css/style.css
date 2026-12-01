@@ -483,3 +483,56 @@ body.muted .sound-toggle .snd-off { display: block; }
   .popup { top: 23%; }
   .popup.small { top: 56%; }
 }
+
+/* ---------- Touch control options ---------- */
+.touch-only { display: none; flex-direction: column; gap: 13px; }
+body.touch .touch-only { display: flex; }
+.no-flexgap .touch-only > * + * { margin-top: 13px; }
+/* Keep Done in reach while the longer touch settings scroll */
+#settings .dialog > .btn.primary { position: sticky; bottom: 0; z-index: 1; }
+
+#steer-wheel, #tilt-center { display: none; }
+body.ctl-wheel #steer-pad, body.ctl-tilt #steer-pad { display: none; }
+body.ctl-wheel #steer-wheel { display: block; }
+body.ctl-tilt #tilt-center { display: flex; }
+#steer-wheel { pointer-events: auto; touch-action: none; width: 150px; height: 150px; padding: 6px; border-radius: 50%; background: rgba(29, 39, 51, 0.45); }
+#steer-wheel svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+#tilt-center { width: 76px; height: 76px; font-size: 15px; }
+
+body.ctl-small .touch-left { transform: scale(0.85); transform-origin: left bottom; }
+body.ctl-small .touch-right { transform: scale(0.85); transform-origin: right bottom; }
+body.ctl-large .touch-left { transform: scale(1.12); transform-origin: left bottom; }
+body.ctl-large .touch-right { transform: scale(1.12); transform-origin: right bottom; }
+
+/* Left-handed: pedals on the left, steering on the right, gas on the outside edge */
+body.ctl-swap .touch-left { left: auto; right: calc(14px + var(--safe-r)); align-items: flex-end; }
+body.ctl-swap .touch-right { right: auto; left: calc(14px + var(--safe-l)); direction: rtl; }
+body.ctl-swap.ctl-small .touch-left, body.ctl-swap.ctl-large .touch-left { transform-origin: right bottom; }
+body.ctl-swap.ctl-small .touch-right, body.ctl-swap.ctl-large .touch-right { transform-origin: left bottom; }
+
+@media (max-width: 700px) and (orientation: portrait) {
+  #steer-wheel { width: 136px; height: 136px; }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  #steer-wheel { width: 120px; height: 120px; }
+  #tilt-center { width: 64px; height: 64px; font-size: 13px; }
+  body.ctl-large .touch-left, body.ctl-large .touch-right { transform: none; }
+}
+/* Short landscape: horn beside the wheel instead of above it */
+@media (max-height: 480px) and (orientation: landscape) {
+  body.ctl-wheel .touch-left, body.ctl-tilt .touch-left { flex-direction: row; align-items: flex-end; }
+  #steer-wheel { width: 124px; height: 124px; }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  #steer-wheel { width: 112px; height: 112px; }
+  body.ctl-large .touch-left, body.ctl-large .touch-right { transform: none; }
+}
+
+/* The wheel stands taller than the slider: lift the destination banner above it */
+@media (max-width: 700px) and (orientation: portrait) {
+  body.touch.ctl-wheel #target { bottom: calc(262px + var(--safe-b)); }
+}
+/* Large buttons on short landscape screens: speed panel moves to the bottom centre */
+@media (max-height: 480px) and (orientation: landscape) {
+  body.touch.ctl-large .hud-br { top: auto; right: auto; bottom: 8px; left: 50%; transform: translateX(-50%); align-items: center; }
+}

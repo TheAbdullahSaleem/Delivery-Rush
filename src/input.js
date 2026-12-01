@@ -47,6 +47,8 @@ export function createInput(handlers) {
     document.querySelectorAll('.touch-btn.on').forEach((b) => b.classList.remove('on'));
     const knob = document.getElementById('steer-knob');
     if (knob) knob.style.transform = '';
+    wheelPointer = null;
+    turnWheel(0, true);
   };
   window.addEventListener('blur', releaseAll);
   window.addEventListener('wheel', (e) => {
@@ -104,14 +106,114 @@ export function createInput(handlers) {
     });
   }
 
+  // --- Steering wheel: drag around it like a real wheel ---
+  const wheel = document.getElementById('steer-wheel');
+  const wheelArt = wheel.firstElementChild;
+  let wheelPointer = null;
+  let wheelAngle = 0;
+  let lastAngle = 0;
+  const LOCK = 2.1; // radians either way, a little over a third of a turn
+  const angleOf = (e) => {
+    const r = wheel.getBoundingClientRect();
+    // Measured from straight up, clockwise positive
+    return Math.atan2(e.clientX - (r.left + r.width / 2), (r.top + r.height / 2) - e.clientY);
+  };
+  function turnWheel(angle, spring = false) {
+    wheelAngle = clamp(angle, -LOCK, LOCK);
+    const steer = clamp(wheelAngle / 1.5, -1, 1);
+    if (mode === 'wheel') touch.steer = Math.abs(steer) < 0.04 ? 0 : steer;
+    wheelArt.style.transition = spring ? 'transform 0.18s ease-out' : 'none';
+    wheelArt.style.transform = `rotate(${wheelAngle}rad)`;
+  }
+  wheel.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    wheelPointer = e.pointerId;
+    capture(wheel, e.pointerId);
+    lastAngle = angleOf(e);
+  });
+  wheel.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== wheelPointer) return;
+    const now = angleOf(e);
+    let delta = now - lastAngle;
+    if (delta > Math.PI) delta -= Math.PI * 2;
+    if (delta < -Math.PI) delta += Math.PI * 2;
+    lastAngle = now;
+    turnWheel(wheelAngle + delta);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    wheel.addEventListener(type, (e) => {
+      if (e.pointerId !== wheelPointer) return;
+      wheelPointer = null;
+      turnWheel(0, true); // springs back to centre
+    });
+  }
+
+  // --- Tilt steering from the device's orientation sensor ---
+  let tiltRaw = 0;
+  let tiltZero = 0;
+  let tiltSeen = false;
+  let tiltListening = false;
+  const onTilt = (e) => {
+    if (e.beta == null && e.gamma == null) return;
+    const turned = (((screen.orientation?.angle ?? window.orientation ?? 0) % 360) + 360) % 360;
+    // Held sideways the phone turns like a wheel around its long edge (beta);
+    // upright, it leans left and right (gamma)
+    tiltRaw = turned === 90 ? e.beta : turned === 270 ? -e.beta : e.gamma;
+    tiltSeen = true;
+  };
+  const tiltSteer = () => {
+    const t = tiltRaw - tiltZero;
+    if (Math.abs(t) < 3) return 0;
+    return clamp((t - Math.sign(t) * 3) / 24, -1, 1);
+  };
+  const calibrate = () => {
+    tiltZero = clamp(tiltRaw, -40, 40);
+  };
+  document.getElementById('tilt-center').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    calibrate();
+  });
+
+  let mode = 'slider';
+  let autoGas = false;
+
   return {
     releaseAll,
+    calibrate,
+
+    setOptions(options) {
+      mode = options.mode;
+      autoGas = options.autoGas;
+      touch.steer = 0;
+    },
+
+    /**
+     * Starts listening to the tilt sensor. Must be called from a tap or click,
+     * because iPhones ask permission. Resolves false if no readings arrive.
+     */
+    enableTilt() {
+      const ask = window.DeviceOrientationEvent?.requestPermission;
+      const permission = typeof ask === 'function'
+        ? ask.call(window.DeviceOrientationEvent).then((r) => r === 'granted', () => false)
+        : Promise.resolve(true);
+      return permission.then((granted) => {
+        if (!granted) return false;
+        if (!tiltListening) window.addEventListener('deviceorientation', onTilt);
+        tiltListening = true;
+        if (tiltSeen) return true;
+        return new Promise((done) => setTimeout(() => done(tiltSeen), 1200));
+      });
+    },
+
     read() {
       const steerKeys = (any('right') ? 1 : 0) - (any('left') ? 1 : 0);
+      const steerTouch = mode === 'tilt' ? tiltSteer() : touch.steer;
+      // Auto accelerate only applies to the on-screen controls
+      const cruise = autoGas && document.body.classList.contains('touch') && !touch.brake && !any('down');
       return {
-        throttle: any('up') || touch.gas ? 1 : 0,
+        throttle: any('up') || touch.gas || cruise ? 1 : 0,
         brake: any('down') || touch.brake ? 1 : 0,
-        steer: clamp(steerKeys + touch.steer, -1, 1), // +1 = right
+        steer: clamp(steerKeys + steerTouch, -1, 1), // +1 = right
         handbrake: any('handbrake') || touch.drift,
         boost: any('boost') || touch.boost,
       };

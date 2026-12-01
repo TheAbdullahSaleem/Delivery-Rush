@@ -184,6 +184,30 @@ async function boot() {
     ui.show(...[baseScreen(), ...modals].filter(Boolean));
   }
 
+  /** Body classes and input options for the chosen touch controls. */
+  function applyControls() {
+    const s = save.data.settings;
+    const body = document.body.classList;
+    body.toggle('ctl-wheel', s.steer === 'wheel');
+    body.toggle('ctl-tilt', s.steer === 'tilt');
+    body.toggle('ctl-small', s.touchSize === 'small');
+    body.toggle('ctl-large', s.touchSize === 'large');
+    body.toggle('ctl-swap', s.swap);
+    input.setOptions({ mode: s.steer, autoGas: s.autoGas });
+  }
+
+  /** Turns tilt on, or falls back to the wheel where the sensor is unavailable. */
+  function startTilt() {
+    input.enableTilt().then((working) => {
+      if (working || save.data.settings.steer !== 'tilt') return;
+      save.data.settings.steer = 'wheel';
+      save.write();
+      document.getElementById('s-steer').value = 'wheel';
+      applyControls();
+      ui.toast("Tilt steering isn't available here, so the steering wheel is on instead.", 4);
+    });
+  }
+
   function openModal(id) {
     if (id === 'settings') {
       const s = save.data.settings;
@@ -193,6 +217,10 @@ async function boot() {
       document.getElementById('s-time').value = s.time;
       document.getElementById('s-camera').value = s.camera;
       document.getElementById('s-shake').checked = s.shake;
+      document.getElementById('s-steer').value = s.steer;
+      document.getElementById('s-size').value = s.touchSize;
+      document.getElementById('s-autogas').checked = s.autoGas;
+      document.getElementById('s-swap').checked = s.swap;
       // Erasing progress mid-shift would corrupt the running shift
       document.getElementById('s-reset').style.display = shiftOpen ? 'none' : '';
     }
@@ -246,6 +274,7 @@ async function boot() {
     particles.clear();
     skids.clear();
     input.releaseAll();
+    input.calibrate();
     traffic.clearAround(player.x, player.z, 35);
     missions.start(player, { freeRoam, capacity: player.stats.cargo, armor: player.stats.armor });
     rig.snap(player, save.data.settings.camera);
@@ -451,8 +480,14 @@ async function boot() {
 
   const actions = {
     sound: () => setSound(!save.data.settings.muted),
-    start: () => startShift(false),
-    freeroam: () => startShift(true),
+    start() {
+      if (save.data.settings.steer === 'tilt') startTilt();
+      startShift(false);
+    },
+    freeroam() {
+      if (save.data.settings.steer === 'tilt') startTilt();
+      startShift(true);
+    },
     garage: toGarage,
     'garage-back': toMenu,
     menu: toMenu,
@@ -467,9 +502,15 @@ async function boot() {
       skids.clear();
       rig.snap(player, save.data.settings.camera);
     },
-    restart: () => startShift(freeRoam),
+    restart() {
+      if (save.data.settings.steer === 'tilt') startTilt();
+      startShift(freeRoam);
+    },
     end: () => endShift(true),
-    again: () => startShift(freeRoam),
+    again() {
+      if (save.data.settings.steer === 'tilt') startTilt();
+      startShift(freeRoam);
+    },
     reset: () => openModal('confirm'),
     'confirm-no': closeModal,
     'confirm-yes'() {
@@ -547,6 +588,8 @@ async function boot() {
         resize();
       }
       if (key === 'time') applyTime();
+      if (['steer', 'touchSize', 'autoGas', 'swap'].includes(key)) applyControls();
+      if (key === 'steer' && save.data.settings.steer === 'tilt') startTilt();
     });
   };
   bindSetting('s-sfx', 'sfx', (el) => Number(el.value));
@@ -555,6 +598,10 @@ async function boot() {
   bindSetting('s-time', 'time', (el) => el.value);
   bindSetting('s-camera', 'camera', (el) => Number(el.value));
   bindSetting('s-shake', 'shake', (el) => el.checked);
+  bindSetting('s-steer', 'steer', (el) => el.value);
+  bindSetting('s-size', 'touchSize', (el) => el.value);
+  bindSetting('s-autogas', 'autoGas', (el) => el.checked);
+  bindSetting('s-swap', 'swap', (el) => el.checked);
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -645,6 +692,7 @@ async function boot() {
       if (countdown <= 0) {
         countdown = 0;
         ui.countdown('GO!');
+        input.calibrate();
         audio.countdown(true);
         setTimeout(() => ui.countdown(''), 800);
       }
@@ -815,6 +863,7 @@ async function boot() {
   audio.setVolumes(save.data.settings.sfx, save.data.settings.music);
   audio.setMuted(save.data.settings.muted);
   ui.setSound(save.data.settings.muted);
+  applyControls();
   resize();
   toMenu();
   rig.resize();

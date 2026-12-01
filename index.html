@@ -139,6 +139,8 @@
   <div id="touch">
     <div class="touch-left">
       <div id="steer-pad"><svg class="i"><use href="#i-back"/></svg><div id="steer-knob"></div><svg class="i flip"><use href="#i-back"/></svg></div>
+      <div id="steer-wheel" role="img" aria-label="Steering wheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#eef3f8" stroke-width="11"/><path d="M50 50 13 57M50 50l37 7M50 50v41" fill="none" stroke="#eef3f8" stroke-width="9" stroke-linecap="round"/><circle cx="50" cy="50" r="12" fill="#ffc531" stroke="#1d2733" stroke-width="3"/><rect x="45.5" y="2.5" width="9" height="12" rx="3" fill="#ffc531"/></svg></div>
+      <button class="touch-btn center" id="tilt-center" aria-label="Re-centre tilt steering">Centre</button>
       <button class="touch-btn horn" data-touch="horn" aria-label="Horn">Horn</button>
     </div>
     <div class="touch-right">
@@ -204,6 +206,7 @@
           <li>Every pickup and delivery adds time.</li>
           <li>Deliver again quickly to build a combo, up to 2.5× pay.</li>
           <li>Spend your money on upgrades and new vehicles in the garage.</li>
+          <li>On a phone or tablet, Settings lets you steer with a wheel or by tilting, and turn on auto accelerate.</li>
         </ol>
         <div class="legend">
           <span><i style="background:#ffb21e"></i>Standard</span>
@@ -245,6 +248,16 @@
         <select id="s-camera"><option value="0">Chase</option><option value="1">High chase</option><option value="2">Top down</option></select>
       </label>
       <label class="field">Screen shake<input type="checkbox" id="s-shake"></label>
+      <div class="touch-only">
+        <label class="field">Steering
+          <select id="s-steer"><option value="slider">Slider</option><option value="wheel">Steering wheel</option><option value="tilt">Tilt phone</option></select>
+        </label>
+        <label class="field">Button size
+          <select id="s-size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select>
+        </label>
+        <label class="field">Auto accelerate<input type="checkbox" id="s-autogas"></label>
+        <label class="field">Swap sides<input type="checkbox" id="s-swap"></label>
+      </div>
       <button class="btn primary" data-action="close-modal">Done</button>
       <button class="link" data-action="reset" id="s-reset">Reset progress</button>
     </div>

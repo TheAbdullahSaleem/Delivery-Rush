@@ -15,7 +15,8 @@ function defaults() {
     paint: Object.fromEntries(VEHICLES.map((v, i) => [v.id, i % PAINTS.length])),
     tokens: [],
     stats: { deliveries: 0, shifts: 0, bestEarnings: 0, bestCombo: 0, bestDeliveries: 0, distance: 0 },
-    settings: { sfx: 0.8, music: 0.45, quality: 'auto', time: 'auto', camera: 0, shake: true, muted: false },
+    settings: { sfx: 0.8, music: 0.45, quality: 'auto', time: 'auto', camera: 0, shake: true, muted: false,
+      steer: 'slider', touchSize: 'normal', autoGas: false, swap: false },
   };
 }
 
@@ -50,6 +51,10 @@ function sanitize(raw) {
   d.settings.camera = Math.floor(num(s.camera, 0, 0, 2));
   if (typeof s.shake === 'boolean') d.settings.shake = s.shake;
   if (typeof s.muted === 'boolean') d.settings.muted = s.muted;
+  if (['slider', 'wheel', 'tilt'].includes(s.steer)) d.settings.steer = s.steer;
+  if (['small', 'normal', 'large'].includes(s.touchSize)) d.settings.touchSize = s.touchSize;
+  if (typeof s.autoGas === 'boolean') d.settings.autoGas = s.autoGas;
+  if (typeof s.swap === 'boolean') d.settings.swap = s.swap;
   return d;
 }
 
