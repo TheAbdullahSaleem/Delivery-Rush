@@ -79,17 +79,29 @@ export function createUI() {
       document.querySelectorAll('[data-bind="tomorrow"]').forEach((e) => (e.textContent = money(daily.tomorrow)));
       $('daily-days').innerHTML = [1, 2, 3, 4, 5, 6, 7].map((n) => {
         const day = Math.max(1, daily.streak);
-        const state = n < day || (n === day && $('daily-bonus').dataset.today) ? 'got' : n === day + 1 ? 'next' : '';
+        const state = n <= day ? 'got' : n === day + 1 ? 'next' : '';
         return `<i class="${state}"><small>Day ${n}</small>${money([100, 150, 200, 250, 300, 400, 500][n - 1])}</i>`;
       }).join('');
       $('r-daily').textContent = `Daily challenges ${done}/3 · come back tomorrow for ${money(daily.tomorrow)}`;
+      const box = $('daily-bonus');
+      if (!box.dataset.fresh) {
+        box.classList.add('quiet');
+        box.innerHTML = `<b>Day ${Math.max(1, daily.streak)} streak</b><span>Today's bonus is collected. Come back tomorrow for ${money(daily.tomorrow)}!</span>`;
+        box.hidden = false;
+      }
+    },
+
+    /** Opening the window by hand shows the streak, not a fresh payout. */
+    clearBonus() {
+      delete $('daily-bonus').dataset.fresh;
     },
 
     /** Today's login bonus, shown at the top of the daily window. */
     showBonus(bonus) {
       const el = $('daily-bonus');
-      el.dataset.today = '1';
-      el.innerHTML = `<b>+${money(bonus.amount)}</b><span>Day ${bonus.streak} bonus collected!</span>`;
+      el.dataset.fresh = '1';
+      el.classList.remove('quiet');
+      el.innerHTML = `<b>+${money(bonus.amount)}</b><span>Day ${bonus.streak} bonus collected! Come back tomorrow for ${money(bonus.tomorrow)}.</span>`;
       el.hidden = false;
     },
 

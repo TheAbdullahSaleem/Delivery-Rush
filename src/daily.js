@@ -65,14 +65,25 @@ export function createDaily(save, { allStarsFound = () => false } = {}) {
      * Records today's visit. Returns today's bonus, or null if already collected
      * (or on the very first visit, which starts the streak quietly).
      */
-    checkIn(firstVisit) {
+    checkIn(firstVisit, { welcome = true } = {}) {
       const d = data();
       const today = dayNumber();
       if (d.day === today) return null;
       d.streak = d.day === today - 1 ? d.streak + 1 : 1;
       d.day = today;
+      // A brand-new player drives first; their day-one bonus waits for the menu
+      if (firstVisit) d.deferred = welcome;
       save.write();
       if (firstVisit) return null;
+      return { amount: bonusFor(d.streak), streak: d.streak, tomorrow: bonusFor(d.streak + 1) };
+    },
+
+    /** The day-one bonus held back on a first visit, paid once. */
+    takeDeferred() {
+      const d = data();
+      if (!d.deferred) return null;
+      d.deferred = false;
+      save.write();
       return { amount: bonusFor(d.streak), streak: d.streak, tomorrow: bonusFor(d.streak + 1) };
     },
 

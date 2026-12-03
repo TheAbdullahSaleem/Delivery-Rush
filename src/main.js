@@ -319,6 +319,18 @@ async function boot() {
     ui.refreshCareer();
     ui.renderDaily(daily);
     refreshScreens();
+    // After a new player's first shift: their day-one bonus and the daily rewards
+    const welcome = daily.takeDeferred();
+    if (welcome) showDailyBonus(welcome);
+  }
+
+  function showDailyBonus(bonus) {
+    earn(bonus.amount);
+    audio.coin();
+    ui.refreshCareer(); // the money counter shows the bonus straight away
+    ui.showBonus(bonus);
+    ui.renderDaily(daily);
+    openModal('daily');
   }
 
   function toGarage() {
@@ -587,6 +599,7 @@ async function boot() {
     freeroam: () => play(true),
     controls: () => openModal('controls'),
     daily() {
+      ui.clearBonus();
       ui.renderDaily(daily);
       openModal('daily');
     },
@@ -1018,14 +1031,10 @@ async function boot() {
     // A brand-new player starts driving straight away; everyone else sees the menu
     const params = new URLSearchParams(location.search);
     const firstVisit = save.data.stats.deliveries === 0 && save.data.stats.shifts === 0;
-    const bonus = daily.checkIn(firstVisit);
-    if (bonus) {
-      earn(bonus.amount);
-      ui.showBonus(bonus);
-      ui.renderDaily(daily);
-      openModal('daily');
-    }
-    if (firstVisit && (!params.has('debug') || params.has('autostart'))) play(false);
+    const real = !params.has('debug') || params.has('autostart');
+    const bonus = daily.checkIn(firstVisit, { welcome: real });
+    if (bonus) showDailyBonus(bonus);
+    if (firstVisit && real) play(false);
   }
   rig.resize();
   renderer.compile(scene, rig.camera);

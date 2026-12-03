@@ -662,3 +662,12 @@ body.vs-tall .vs-divider { top: calc(50% - 2px); height: 4px; left: 0; right: 0;
   #daily .challenges { gap: 3px; }
   #daily .challenges li .bar { height: 5px; margin: 2px 0 0; }
 }
+
+.daily-open { width: 100%; font-size: 17px; padding: 9px 10px 10px; margin-top: 4px; }
+.daily-bonus.quiet { background: var(--panel-2); }
+.daily-bonus.quiet b { font-size: 22px; }
+.r-daily { align-self: flex-start; text-align: left; padding: 0; margin-top: 3px; font-size: 13.5px; color: var(--yellow); }
+.link-pill { text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); }
+@media (max-height: 430px) and (orientation: landscape) {
+  #results .r-daily { display: none; }
+}

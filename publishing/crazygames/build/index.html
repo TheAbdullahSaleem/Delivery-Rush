@@ -70,6 +70,7 @@
       <div class="row between"><h3>Daily challenges</h3><span class="streak">🔥 <b data-bind="streak">Day 1</b></span></div>
       <ul class="challenges" data-bind="challenges"></ul>
       <p class="hint">Tomorrow's login bonus: <b data-bind="tomorrow">$150</b></p>
+      <button class="btn primary daily-open" data-action="daily"><span>🎁</span>Daily rewards</button>
     </aside>
     <div class="menu-bottom">
       <nav class="menu-buttons">
@@ -218,7 +219,7 @@
         <div class="row between"><span>Level <b data-bind="level">1</b></span><span class="hint" data-bind="xptext"></span></div>
         <div class="bar"><i data-bind="xpbar"></i></div>
         <p id="r-unlock" class="hint"></p>
-        <p id="r-daily" class="hint"></p>
+        <button id="r-daily" class="link r-daily" data-action="daily"></button>
       </div>
       <div class="r-actions">
         <button class="btn primary" data-action="again"><svg class="i"><use href="#i-redo"/></svg>Play again</button>

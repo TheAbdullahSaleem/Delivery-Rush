@@ -15,7 +15,7 @@ function defaults() {
     upgrades: Object.fromEntries(VEHICLES.map((v) => [v.id, blankUpgrades()])),
     paint: Object.fromEntries(VEHICLES.map((v, i) => [v.id, i % PAINTS.length])),
     tokens: [],
-    daily: { day: -1, streak: 0, challengeDay: -1, challenges: [] },
+    daily: { day: -1, streak: 0, challengeDay: -1, challenges: [], deferred: false },
     stats: { deliveries: 0, shifts: 0, bestEarnings: 0, bestCombo: 0, bestDeliveries: 0, distance: 0 },
     settings: { sfx: 0.8, music: 0.45, quality: 'auto', time: 'auto', camera: 0, shake: true, muted: false,
       steer: 'slider', touchSize: 'normal', autoGas: null, swap: false, controlsChosen: false },
@@ -62,6 +62,7 @@ function sanitize(raw) {
   d.daily.day = Math.floor(num(daily.day, -1, -1));
   d.daily.streak = Math.floor(num(daily.streak, 0, 0, 10000));
   d.daily.challengeDay = Math.floor(num(daily.challengeDay, -1, -1));
+  d.daily.deferred = daily.deferred === true;
   if (Array.isArray(daily.challenges)) {
     d.daily.challenges = daily.challenges
       .filter((c) => c && CHALLENGE_IDS.includes(c.id) && Number.isFinite(c.target) && c.target > 0)
