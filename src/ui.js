@@ -56,6 +56,41 @@ export function createUI() {
       fill('best', (e) => (e.textContent = money(d.stats.bestEarnings)));
       fill('totaldeliveries', (e) => (e.textContent = d.stats.deliveries));
       fill('startotal', (e) => (e.textContent = `${d.tokens.length}/${TOKEN_COUNT}`));
+      // A dot on the Garage buttons whenever something there is affordable
+      const vehicle = VEHICLES.find((v) => v.id === d.selected);
+      const upgrade = vehicle && d.owned.includes(vehicle.id) && UPGRADES.some((u) => {
+        const lv = d.upgrades[vehicle.id][u.id];
+        return lv < u.max && d.money >= upgradeCost(vehicle, u, lv);
+      });
+      const car = VEHICLES.some((v) => !d.owned.includes(v.id) && level >= v.level && d.money >= v.price);
+      document.querySelectorAll('[data-action="garage"]').forEach((b) => b.classList.toggle('notify', Boolean(upgrade || car)));
+    },
+
+    /** The streak, today's challenges and tomorrow's bonus, wherever they are shown. */
+    renderDaily(daily) {
+      const list = daily.challenges();
+      const done = list.filter((c) => c.done).length;
+      const html = list.map((c) => `<li class="${c.done ? 'done' : ''}">
+          <div class="row between"><span>${c.done ? '✓ ' : ''}${c.text}</span><b>${money(c.reward)}</b></div>
+          <div class="bar"><i style="width:${(c.progress / c.target) * 100}%"></i></div></li>`).join('');
+      document.querySelectorAll('[data-bind="challenges"]').forEach((e) => (e.innerHTML = html));
+      document.querySelectorAll('[data-bind="streak"]').forEach((e) => (e.textContent = `Day ${Math.max(1, daily.streak)}`));
+      document.querySelectorAll('[data-bind="challenge-count"]').forEach((e) => (e.textContent = `${done}/3`));
+      document.querySelectorAll('[data-bind="tomorrow"]').forEach((e) => (e.textContent = money(daily.tomorrow)));
+      $('daily-days').innerHTML = [1, 2, 3, 4, 5, 6, 7].map((n) => {
+        const day = Math.max(1, daily.streak);
+        const state = n < day || (n === day && $('daily-bonus').dataset.today) ? 'got' : n === day + 1 ? 'next' : '';
+        return `<i class="${state}"><small>Day ${n}</small>${money([100, 150, 200, 250, 300, 400, 500][n - 1])}</i>`;
+      }).join('');
+      $('r-daily').textContent = `Daily challenges ${done}/3 · come back tomorrow for ${money(daily.tomorrow)}`;
+    },
+
+    /** Today's login bonus, shown at the top of the daily window. */
+    showBonus(bonus) {
+      const el = $('daily-bonus');
+      el.dataset.today = '1';
+      el.innerHTML = `<b>+${money(bonus.amount)}</b><span>Day ${bonus.streak} bonus collected!</span>`;
+      el.hidden = false;
     },
 
     renderGarage(viewId) {

@@ -66,6 +66,11 @@
       </div>
     </div>
     <div class="logo"><svg class="mark"><use href="#i-parcel"/></svg><span>Delivery</span><strong>Rush<em>3D</em></strong></div>
+    <aside class="daily-card card">
+      <div class="row between"><h3>Daily challenges</h3><span class="streak">🔥 <b data-bind="streak">Day 1</b></span></div>
+      <ul class="challenges" data-bind="challenges"></ul>
+      <p class="hint">Tomorrow's login bonus: <b data-bind="tomorrow">$150</b></p>
+    </aside>
     <div class="menu-bottom">
       <nav class="menu-buttons">
         <button class="btn primary huge" data-action="start"><svg class="i"><use href="#i-play"/></svg>Play</button>
@@ -76,6 +81,7 @@
         </div>
       </nav>
       <ul class="records">
+        <li class="daily-pill"><button class="link-pill" data-action="daily"><span class="flame">🔥</span><b data-bind="streak">Day 1</b> · <b data-bind="challenge-count">0/3</b> daily</button></li>
         <li>Best shift <b data-bind="best">$0</b></li>
         <li><svg class="i"><use href="#i-box"/></svg><b data-bind="totaldeliveries">0</b> delivered</li>
         <li><svg class="i gold"><use href="#i-star"/></svg><b data-bind="startotal">0/25</b></li>
@@ -212,6 +218,7 @@
         <div class="row between"><span>Level <b data-bind="level">1</b></span><span class="hint" data-bind="xptext"></span></div>
         <div class="bar"><i data-bind="xpbar"></i></div>
         <p id="r-unlock" class="hint"></p>
+        <p id="r-daily" class="hint"></p>
       </div>
       <div class="r-actions">
         <button class="btn primary" data-action="again"><svg class="i"><use href="#i-redo"/></svg>Play again</button>
@@ -282,6 +289,7 @@
   <section id="settings" class="screen modal">
     <div class="card dialog">
       <h2>Settings</h2>
+      <button class="btn" data-action="controls"><svg class="i"><use href="#i-steer"/></svg>Phone controls</button>
       <label class="field">Sound effects<input type="range" id="s-sfx" min="0" max="1" step="0.05"></label>
       <label class="field">Music<input type="range" id="s-music" min="0" max="1" step="0.05"></label>
       <label class="field">Graphics
@@ -294,9 +302,21 @@
         <select id="s-camera"><option value="0">Chase</option><option value="1">High chase</option><option value="2">Top down</option></select>
       </label>
       <label class="field">Screen shake<input type="checkbox" id="s-shake"></label>
-      <button class="btn" data-action="controls"><svg class="i"><use href="#i-steer"/></svg>Phone controls</button>
       <button class="btn primary" data-action="close-modal">Done</button>
       <button class="link" data-action="reset" id="s-reset">Reset progress</button>
+    </div>
+  </section>
+
+  <!-- Daily bonus and challenges -->
+  <section id="daily" class="screen modal">
+    <div class="card dialog wide">
+      <h2>Daily rewards</h2>
+      <div id="daily-bonus" class="daily-bonus" hidden></div>
+      <div id="daily-days" class="daily-days"></div>
+      <h3>Today's challenges</h3>
+      <ul class="challenges" data-bind="challenges"></ul>
+      <p class="hint">Come back tomorrow for <b data-bind="tomorrow">$150</b>. Miss a day and the streak starts again.</p>
+      <button class="btn primary" data-action="close-modal">Let's drive</button>
     </div>
   </section>
 

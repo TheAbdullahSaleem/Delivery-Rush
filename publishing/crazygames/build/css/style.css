@@ -103,6 +103,7 @@ body {
 .screen.modal { align-items: center; justify-content: center; background: rgba(15, 24, 38, 0.55); z-index: 20; padding: 12px; }
 #howto, #settings { z-index: 30; }
 #controls { z-index: 35; }
+#daily { z-index: 30; }
 #confirm { z-index: 40; }
 .dialog { width: 100%; max-width: 350px; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 13px; transform: scale(0.94); transition: transform 0.2s ease-out; }
 .dialog > * { flex-shrink: 0; }
@@ -614,3 +615,50 @@ body.vs-tall .vs-divider { top: calc(50% - 2px); height: 4px; left: 0; right: 0;
 .vs-score b { font: 400 34px var(--display); }
 .vs-score small { color: var(--muted); }
 #vs-results { z-index: 20; }
+
+/* ---------- Daily rewards ---------- */
+.daily-card { position: absolute; right: calc(26px + var(--safe-r)); top: 50%; transform: translateY(-50%); width: 300px; padding: 14px 16px 12px; }
+.daily-card h3, #daily h3 { font: 400 20px var(--display); }
+.daily-card .streak { font: 400 17px var(--display); color: var(--yellow); }
+.challenges { list-style: none; display: flex; flex-direction: column; gap: 9px; margin: 10px 0 8px; }
+.challenges li { font-size: 13.5px; }
+.challenges li b { color: var(--yellow); font-weight: 700; }
+.challenges li .bar > i { background: #8fe394; }
+.challenges li.done { color: #8fe394; }
+.daily-pill { display: none !important; }
+.link-pill { background: none; border: 0; color: #fff; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 0; }
+.link-pill b { font: 400 15px var(--display); }
+.daily-bonus { text-align: center; background: var(--green); border-radius: 12px; padding: 8px; }
+.daily-bonus b { display: block; font: 400 34px var(--display); }
+.daily-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.daily-days i { font-style: normal; text-align: center; background: var(--panel-2); border-radius: 8px; padding: 5px 2px; font: 400 13px var(--display); color: var(--muted); }
+.daily-days i small { display: block; font: 500 10px 'Fira Sans', sans-serif; }
+.daily-days i.got { background: #2b5a36; color: #fff; }
+.daily-days i.next { outline: 2px solid var(--yellow); color: #fff; }
+#daily .challenges { margin: 0; }
+.btn.notify { position: relative; overflow: visible; }
+.btn.notify::after { content: ''; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: var(--red); border: 2px solid #fff; }
+/* Not enough room for the full card: show a pill in the records strip instead */
+@media (max-width: 1100px), (max-height: 600px), (orientation: portrait) {
+  .daily-card { display: none; }
+  .daily-pill { display: flex !important; }
+  .records > li:first-child + li { display: none; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #daily .daily-days small { display: none; }
+  #daily h3 { display: none; }
+  #daily .dialog { gap: 7px; }
+}
+@media (orientation: landscape) {
+  /* The logo's box should hug the logo so the daily card has the right side */
+  #menu > .logo { align-self: flex-start; }
+}
+#daily .dialog > .btn.primary { position: sticky; bottom: 0; z-index: 1; }
+@media (max-height: 400px) and (orientation: landscape) {
+  #daily .daily-days, #daily .hint { display: none; }
+  #daily h2 { font-size: 20px; }
+  #daily .daily-bonus { padding: 3px; }
+  #daily .daily-bonus b { font-size: 22px; }
+  #daily .challenges { gap: 3px; }
+  #daily .challenges li .bar { height: 5px; margin: 2px 0 0; }
+}

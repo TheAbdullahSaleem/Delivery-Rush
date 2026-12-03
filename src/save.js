@@ -1,5 +1,6 @@
 import { VEHICLES, UPGRADES, PAINTS, TOKEN_COUNT } from './config.js';
 import { platform } from './platform.js';
+import { CHALLENGE_IDS } from './daily.js';
 
 const KEY = 'deliveryRush3D.v1';
 
@@ -14,9 +15,10 @@ function defaults() {
     upgrades: Object.fromEntries(VEHICLES.map((v) => [v.id, blankUpgrades()])),
     paint: Object.fromEntries(VEHICLES.map((v, i) => [v.id, i % PAINTS.length])),
     tokens: [],
+    daily: { day: -1, streak: 0, challengeDay: -1, challenges: [] },
     stats: { deliveries: 0, shifts: 0, bestEarnings: 0, bestCombo: 0, bestDeliveries: 0, distance: 0 },
     settings: { sfx: 0.8, music: 0.45, quality: 'auto', time: 'auto', camera: 0, shake: true, muted: false,
-      steer: 'slider', touchSize: 'normal', autoGas: false, swap: false, controlsChosen: false },
+      steer: 'slider', touchSize: 'normal', autoGas: null, swap: false, controlsChosen: false },
   };
 }
 
@@ -56,6 +58,16 @@ function sanitize(raw) {
   if (typeof s.autoGas === 'boolean') d.settings.autoGas = s.autoGas;
   if (typeof s.swap === 'boolean') d.settings.swap = s.swap;
   if (typeof s.controlsChosen === 'boolean') d.settings.controlsChosen = s.controlsChosen;
+  const daily = raw.daily || {};
+  d.daily.day = Math.floor(num(daily.day, -1, -1));
+  d.daily.streak = Math.floor(num(daily.streak, 0, 0, 10000));
+  d.daily.challengeDay = Math.floor(num(daily.challengeDay, -1, -1));
+  if (Array.isArray(daily.challenges)) {
+    d.daily.challenges = daily.challenges
+      .filter((c) => c && CHALLENGE_IDS.includes(c.id) && Number.isFinite(c.target) && c.target > 0)
+      .slice(0, 3)
+      .map((c) => ({ id: c.id, target: c.target, progress: num(c.progress, 0, 0, c.target), done: c.done === true }));
+  }
   return d;
 }
 

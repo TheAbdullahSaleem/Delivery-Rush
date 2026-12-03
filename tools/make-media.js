@@ -40,9 +40,9 @@ async function openGame(width, height, scale = 1) {
 // ---------------------------------------------------------------- Covers
 const COVERS = [
   // size, camera distance/height/angle, where the car sits in frame, title placement
-  { name: 'cover-landscape-1920x1080', w: 1920, h: 1080, dist: 10.5, high: 3.4, angle: 0.62, fov: 44, shift: [-0.2, -0.06], logo: 'left:90px;top:120px;transform:scale(2.05);transform-origin:top left' },
-  { name: 'cover-portrait-800x1200', w: 800, h: 1200, dist: 13, high: 5, angle: 0.55, fov: 52, shift: [0, -0.17], logo: 'left:50%;top:60px;transform:translateX(-50%) scale(1.32);transform-origin:top center' },
-  { name: 'cover-square-800x800', w: 800, h: 800, dist: 11.5, high: 4, angle: 0.6, fov: 50, shift: [0, -0.17], logo: 'left:50%;top:28px;transform:translateX(-50%) scale(1.02);transform-origin:top center' },
+  { name: 'cover-landscape-1920x1080', w: 1920, h: 1080, dist: 13, high: 3.4, angle: -1.25, fov: 44, shift: [-0.2, -0.06], logo: 'left:90px;top:120px;transform:scale(2.05);transform-origin:top left' },
+  { name: 'cover-portrait-800x1200', w: 800, h: 1200, dist: 15, high: 5, angle: -1.1, fov: 52, shift: [0, -0.17], logo: 'left:50%;top:60px;transform:translateX(-50%) scale(1.32);transform-origin:top center' },
+  { name: 'cover-square-800x800', w: 800, h: 800, dist: 14, high: 4, angle: -1.15, fov: 50, shift: [0, -0.17], logo: 'left:50%;top:28px;transform:translateX(-50%) scale(1.02);transform-origin:top center' },
 ];
 
 async function cover(spec) {
@@ -54,52 +54,52 @@ async function cover(spec) {
     g.save.data.settings.time = 'day';
     g.environment.apply('day');
 
-    // Stage a red pickup mid-drift on a downtown street
+    // Stage a red pickup flying off a park ramp, parcels spilling out of the back
     const V = { id: 'pickup', length: 4.8, width: 2.25, engine: 1 };
     player.setVehicle(V, { cargo: 3 }, 0xff4a3d);
-    const x = -30;
-    const z = -42;
-    player.place(x, z, -0.32);
+    const ramp = g.ramps.list[0];
+    const heading = Math.atan2(ramp.dx, ramp.dz);
+    const x = ramp.x + ramp.dx * 12.5;
+    const z = ramp.z + ramp.dz * 12.5;
+    const sx = -ramp.dz; // sideways
+    const sz = ramp.dx;
+    player.place(x, z, heading);
     player.setParcels(3);
-    for (const w of player.model.wheels) if (w.front) w.pivot.rotation.y = 0.42;
-    player.model.body.rotation.z = 0.07;
-
-    // Parcels tumbling off the back
+    player.model.root.position.y = 3.2;
+    player.model.body.rotation.set(-0.2, 0, 0.06);
+    for (const w of player.model.wheels) {
+      w.pivot.position.y -= 0.14; // wheels hang down in the air
+      if (w.front) w.pivot.rotation.y = 0.18;
+    }
     const parcel = player.model.parcels[0];
-    for (const [dx, dy, dz, rx, ry, rz, s] of [
-      [-2.6, 3.4, -3.2, 0.6, 0.5, 0.4, 0.95], [1.4, 4.6, -5.5, -0.5, 1.1, 0.8, 0.85],
-      [-4.4, 1.5, -6, 1.1, 0.2, -0.7, 0.8], [3.4, 2.2, -2.6, 0.3, -0.6, 0.9, 0.7],
+    for (const [back, side, up, rx, ry, rz, s] of [
+      [3.6, 1.6, 5.4, 0.6, 0.5, 0.4, 0.95], [5.4, -1.8, 4.6, -0.5, 1.1, 0.8, 0.85],
+      [7.2, 0.6, 3.6, 1.1, 0.2, -0.7, 0.8], [2.4, -2.9, 6.1, 0.3, -0.6, 0.9, 0.7],
     ]) {
       const box = parcel.clone();
       box.visible = true;
-      box.position.set(x + dx, dy, z + dz);
+      box.position.set(x - ramp.dx * back + sx * side, up, z - ramp.dz * back + sz * side);
       box.rotation.set(rx, ry, rz);
       box.scale.setScalar(s * 1.15);
       scene.add(box);
     }
-    // Traffic for depth
-    g.traffic.cars.forEach((car, i) => {
-      const spots = [[-33.4, -12, Math.PI], [-26.6, 14, 0], [-46, -26.6, -Math.PI / 2]];
-      car.model.root.visible = i < spots.length;
-      if (i < spots.length) {
-        car.model.root.position.set(spots[i][0], 0, spots[i][1]);
-        car.model.root.rotation.y = spots[i][2];
-      }
-    });
-    // Tyre smoke
-    for (let i = 0; i < 46; i++) {
-      particles.smoke(x + (Math.random() - 0.5) * 2.4 + 0.6, 0.3, z - 2.4 - Math.random() * 3.2, 0xf4f4f8, 1.05);
-      particles.update(0.012, spec_height());
+    g.traffic.cars.forEach((car) => (car.model.root.visible = false));
+    // Dust kicked up off the lip of the ramp
+    const lipX = ramp.x + ramp.dx * 7.5;
+    const lipZ = ramp.z + ramp.dz * 7.5;
+    for (let i = 0; i < 40; i++) {
+      particles.smoke(lipX + (Math.random() - 0.5) * 3, 1.6 + Math.random(), lipZ + (Math.random() - 0.5) * 3, 0xf4f0e6, 1.1);
+      particles.update(0.012, c.h * 2);
     }
-    function spec_height() { return c.h * 2; }
     for (const t of g.missions.tokens) t.mesh.visible = false;
 
     const camera = rig.camera;
     const a = player.heading + c.angle;
-    camera.position.set(x + Math.sin(a) * c.dist, c.high, z + Math.cos(a) * c.dist);
+    // A low camera looking up makes the jump feel big
+    camera.position.set(x + Math.sin(a) * c.dist, c.high * 0.55, z + Math.cos(a) * c.dist);
     camera.aspect = c.w / c.h;
     camera.fov = c.fov;
-    camera.lookAt(x, 1.7, z);
+    camera.lookAt(x, 3.4, z);
     camera.setViewOffset(c.w, c.h, c.shift[0] * c.w, c.shift[1] * c.h, c.w, c.h);
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(2); // supersampled for crisp edges

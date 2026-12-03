@@ -141,12 +141,16 @@ export function createMissions(scene, city, emit) {
     state.carried.some((c) => manhattan(c.job.drop, spot) < 40);
 
   const createJob = (player, near) => {
+    const first = state.tutorial && state.deliveries === 0 && !state.carried.length && near;
     const pickup =
+      // A brand-new player's first parcel is just down the road
+      (first && pickSpot((a) => a.kind !== 'home' && manhattan(a, player) > 20 && manhattan(a, player) < 75 && !busy(a))) ||
       (near && pickSpot((a) => a.kind !== 'home' && manhattan(a, player) > 30 && manhattan(a, player) < 120 && !busy(a))) ||
       pickSpot((a) => a.kind !== 'home' && manhattan(a, player) > 55 && manhattan(a, player) < 260 && !busy(a)) ||
       pickSpot((a) => manhattan(a, player) > 40);
     const longest = 190 + Math.min(150, state.deliveries * 14);
     const drop =
+      (first && pickSpot((a) => a !== pickup && manhattan(a, pickup) > 80 && manhattan(a, pickup) < 150)) ||
       pickSpot((a) => a !== pickup && manhattan(a, pickup) > 100 && manhattan(a, pickup) < longest) ||
       pickSpot((a) => manhattan(a, pickup) > 100);
     const roll = Math.random();
@@ -216,9 +220,9 @@ export function createMissions(scene, city, emit) {
     /** Re-place the beams after jobs are changed from outside. */
     refresh: syncMarkers,
 
-    start(player, { freeRoam = false, capacity, armor }) {
+    start(player, { freeRoam = false, capacity, armor, tutorial = false }) {
       Object.assign(state, {
-        active: true, freeRoam, jobs: [], carried: [], timeLeft: freeRoam ? 0 : SHIFT_TIME, elapsed: 0,
+        active: true, freeRoam, tutorial, jobs: [], carried: [], timeLeft: freeRoam ? 0 : SHIFT_TIME + (tutorial ? 30 : 0), elapsed: 0,
         capacity, armor, combo: 0, comboTime: 0, earnings: 0, deliveries: 0, bestCombo: 0,
         nearMisses: 0, stars: 0,
       });

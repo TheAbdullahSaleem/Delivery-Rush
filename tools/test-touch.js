@@ -82,20 +82,23 @@ const touches = (cdp, type, points) => cdp.send('Input.dispatchTouchEvent', { ty
   await context.close();
 }
 
-// ---- First Play on a phone asks how to steer ------------------------------------
+// ---- Phones go straight to driving; controls can be changed from the pause menu ----
 {
   const { page, context, cdp } = await open(844, 390, true);
   await tap(page, '#menu [data-action="start"]');
-  check(await g(page, 'document.getElementById("controls").classList.contains("show") && __game.mode === "menu"'),
-    'phone: first Play opens the controls picker');
+  check(await g(page, '__game.mode === "playing" && !document.getElementById("controls").classList.contains("show")'),
+    'phone: Play goes straight to driving, no picker in the way');
+  check(await g(page, '__game.save.data.settings.autoGas === null'), 'auto accelerate is on by default for phones');
+  await tap(page, '#pause-btn');
+  await tap(page, '#pause [data-action="controls"]');
   check(await g(page, 'document.querySelector(".steer-card.active").dataset.id') === 'slider', 'slider is picked by default');
-  check(await g(page, 'document.getElementById("controls-done").textContent') === "Let's drive", 'picker offers to start driving');
+  check(await g(page, 'document.getElementById("s-autogas").checked'), 'the picker shows auto accelerate as on');
   await page.screenshot({ path: join(shots, 'picker-844x390.png') });
   await tap(page, '.steer-card[data-id="wheel"]');
-  await tap(page, '#s-autogas');
-  check(await g(page, 'document.body.classList.contains("ctl-wheel") && __game.save.data.settings.autoGas'), 'wheel and auto accelerate apply and save');
+  check(await g(page, 'document.body.classList.contains("ctl-wheel")'), 'choosing the wheel applies straight away');
   await tap(page, '#controls-done');
-  check(await g(page, '__game.mode') === 'playing', 'Let\'s drive starts the shift');
+  await tap(page, '#pause [data-action="resume"]');
+  check(await g(page, '__game.mode') === 'playing', 'back to driving');
   await g(page, '__game.advance(3.3); __game.player.place(-93.4, -60, 0); __game.advance(0.05)');
 
   // Auto accelerate: no pedals touched, the car still goes
@@ -167,7 +170,8 @@ const touches = (cdp, type, points) => cdp.send('Input.dispatchTouchEvent', { ty
 
 // ---- Tilt steering ------------------------------------------------------------
 {
-  const { page, context } = await open(844, 390, true, { controlsChosen: true });
+  // Pedals by hand here, so the car's speed is the test's own and only steering varies
+  const { page, context } = await open(844, 390, true, { controlsChosen: true, autoGas: false });
   const tilt = (beta, gamma = 0) => page.evaluate((b, c) => {
     window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: b, gamma: c }));
   }, beta, gamma);
@@ -265,7 +269,8 @@ for (const [width, height] of DEVICES) {
 
 for (const [width, height] of DEVICES) {
   const { page, context } = await open(width, height, true);
-  await tap(page, '#menu [data-action="start"]');
+  await tap(page, '#menu [data-action="settings"]');
+  await tap(page, '#settings [data-action="controls"]');
   await sleep(300);
   const problems = await page.evaluate(() => {
     const out = [];

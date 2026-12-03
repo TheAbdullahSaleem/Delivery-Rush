@@ -19,6 +19,7 @@ import { createCameraRig } from './camera.js';
 import { createGuide } from './guide.js';
 import { createVersus } from './versus.js';
 import { buildRamps } from './ramps.js';
+import { createDaily } from './daily.js';
 import { platform } from './platform.js';
 import { clamp, money } from './util.js';
 
@@ -73,6 +74,7 @@ async function boot() {
   const rig = createCameraRig(city.colliders);
   const minimap = createMinimap(document.getElementById('minimap'), city);
   const missions = createMissions(scene, city, onMissionEvent);
+  const daily = createDaily(save, { allStarsFound: () => save.data.tokens.length >= missions.tokens.length });
 
   const guide = createGuide(scene);
 
@@ -121,6 +123,7 @@ async function boot() {
   let frameAvg = 1 / 60;
   let hintTime = 0;
   let pendingStart = null;
+  let tutorial = false;
 
   // Prefer the site's device information; otherwise ask about the main pointer
   const coarse = platform.device
@@ -208,7 +211,7 @@ async function boot() {
     body.toggle('ctl-small', s.touchSize === 'small');
     body.toggle('ctl-large', s.touchSize === 'large');
     body.toggle('ctl-swap', s.swap);
-    input.setOptions({ mode: s.steer, autoGas: s.autoGas });
+    input.setOptions({ mode: s.steer, autoGas: s.autoGas ?? true });
   }
 
   /** Turns tilt on, or falls back to the wheel where the sensor is unavailable. */
@@ -238,7 +241,7 @@ async function boot() {
     if (id === 'controls') {
       const s = save.data.settings;
       document.getElementById('s-size').value = s.touchSize;
-      document.getElementById('s-autogas').checked = s.autoGas;
+      document.getElementById('s-autogas').checked = s.autoGas ?? true;
       document.getElementById('s-swap').checked = s.swap;
       document.getElementById('controls-done').textContent = pendingStart ? "Let's drive" : 'Done';
       showControls();
@@ -256,13 +259,6 @@ async function boot() {
 
   /** On a phone's first Play, ask how they want to steer before driving. */
   function play(free) {
-    if (document.body.classList.contains('touch') && !save.data.settings.controlsChosen) {
-      pendingStart = { free };
-      save.data.settings.controlsChosen = true;
-      save.write();
-      openModal('controls');
-      return;
-    }
     if (save.data.settings.steer === 'tilt') startTilt();
     startShift(free);
   }
@@ -321,6 +317,7 @@ async function boot() {
     applyTime();
     ui.setDriving(false);
     ui.refreshCareer();
+    ui.renderDaily(daily);
     refreshScreens();
   }
 
@@ -355,7 +352,8 @@ async function boot() {
     input.releaseAll();
     input.calibrate();
     traffic.clearAround(player.x, player.z, 35);
-    missions.start(player, { freeRoam, capacity: player.stats.cargo, armor: player.stats.armor });
+    tutorial = !free && save.data.stats.deliveries === 0;
+    missions.start(player, { freeRoam, capacity: player.stats.cargo, armor: player.stats.armor, tutorial });
     rig.snap(player, save.data.settings.camera);
     ui.resetHud(freeRoam);
     ui.setDriving(true);
@@ -370,8 +368,12 @@ async function boot() {
     ui.toast(
       free
         ? 'Free drive: no timer. Explore and find the stars.'
-        : 'Drive into a beam to pick up a parcel.',
-      4,
+        : tutorial
+          ? coarse
+            ? 'Steer toward the arrow: your car drives itself. Grab the parcel in the beam!'
+            : 'Follow the arrow to the glowing beam to pick up your first parcel.'
+          : 'Drive into a beam to pick up a parcel.',
+      tutorial ? 6 : 4,
     );
   }
 
@@ -419,6 +421,7 @@ async function boot() {
     missions.stop();
     ui.setDriving(false);
     ui.results(missions.state, { isBest, levelBefore: levelAtStart, ended });
+    ui.renderDaily(daily);
     refreshScreens();
     if (!ended) audio.gameOver();
   }
@@ -439,6 +442,15 @@ async function boot() {
     }
   }
 
+  /** Pays out daily challenges finished just now. */
+  function challengeProgress(id, value, how) {
+    for (const done of daily.progress(id, value, how)) {
+      earn(done.reward);
+      audio.star();
+      ui.toast(`Daily challenge complete: ${done.text}! +${money(done.reward)}`, 4);
+    }
+  }
+
   function onMissionEvent(type, data) {
     switch (type) {
       case 'pickup': {
@@ -447,6 +459,7 @@ async function boot() {
         player.setParcels(data.count);
         player.bumpVel += 1.6;
         ui.popup('Picked up', `Take it to ${data.job.drop.name}${freeRoam ? '' : `, +${PICKUP_BONUS}s`}`, true);
+        if (tutorial && missions.state.deliveries === 0) ui.toast('Got it! Now follow the arrow to the green beam.', 5);
         routeTimer = 0;
         break;
       }
@@ -464,6 +477,15 @@ async function boot() {
         if (data.condition < 0.75) details.push(`Damaged ${Math.round(data.condition * 100)}%`);
         if (data.bonusTime) details.push(`+${data.bonusTime}s`);
         ui.popup(`+${money(data.total)}`, details.join(' · ') || 'Delivered!');
+        challengeProgress('deliveries', 1);
+        if (data.job.type === 'express') challengeProgress('express', 1);
+        challengeProgress('combo', data.combo, 'max');
+        if (!freeRoam) challengeProgress('shift', missions.state.earnings, 'max');
+        if (tutorial && missions.state.deliveries === 1) {
+          ui.toast('Delivered! Every drop adds time, so grab the next parcel.', 5);
+        } else if (tutorial && missions.state.deliveries === 2 && coarse) {
+          ui.toast('Tip: pause to switch to a steering wheel or tilt steering.', 5);
+        }
         flashTimer();
         routeTimer = 0;
         break;
@@ -472,6 +494,7 @@ async function boot() {
         earn(data.value);
         audio.star();
         particles.burst(data.x, 1.6, data.z, [0xffd23f, 0xfff3b0], 45, 0.8);
+        challengeProgress('star', 1);
         ui.popup(
           data.all ? 'All stars found!' : `Star ${data.found} of ${data.total}`,
           `+${money(data.value)}${freeRoam ? '' : ', +3s'}`, !data.all,
@@ -563,6 +586,10 @@ async function boot() {
     start: () => play(false),
     freeroam: () => play(true),
     controls: () => openModal('controls'),
+    daily() {
+      ui.renderDaily(daily);
+      openModal('daily');
+    },
     'pick-steer'(id) {
       save.data.settings.steer = id;
       save.write();
@@ -831,6 +858,7 @@ async function boot() {
         earn(amount);
         player.boost = Math.min(1, player.boost + 0.3);
         ui.popup('Big air!', `+${money(amount)} · ${airTime.toFixed(1)}s`, true);
+        challengeProgress('air', 1);
       }
     }
 
@@ -846,6 +874,7 @@ async function boot() {
       audio.nearMiss();
       player.boost = Math.min(1, player.boost + 0.18);
       ui.popup('Near miss', `+${money(amount)}`, true);
+      challengeProgress('near', 1);
     }
 
     const knocked = props.collide(
@@ -985,6 +1014,19 @@ async function boot() {
   applyControls();
   resize();
   toMenu();
+  {
+    // A brand-new player starts driving straight away; everyone else sees the menu
+    const params = new URLSearchParams(location.search);
+    const firstVisit = save.data.stats.deliveries === 0 && save.data.stats.shifts === 0;
+    const bonus = daily.checkIn(firstVisit);
+    if (bonus) {
+      earn(bonus.amount);
+      ui.showBonus(bonus);
+      ui.renderDaily(daily);
+      openModal('daily');
+    }
+    if (firstVisit && (!params.has('debug') || params.has('autostart'))) play(false);
+  }
   rig.resize();
   renderer.compile(scene, rig.camera);
 
@@ -1011,7 +1053,7 @@ async function boot() {
   // Inspection hooks for automated tests (only with ?debug in the URL)
   if (new URLSearchParams(location.search).has('debug')) {
     window.__game = {
-      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio, versus, ramps,
+      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio, versus, ramps, daily,
       get target() { return target; },
       freeze(value) { frozen = value; },
       step(dt) { frame(dt); },

@@ -38,6 +38,8 @@ On a phone or tablet, the first Play asks how to steer (slider, steering wheel o
 - Pickups and deliveries add time. Back-to-back deliveries build a combo worth up to 2.5×.
 - Near misses and drifting refill nitro.
 - Jump ramps in the parks and the central plaza: big air pays a small bonus and tops up nitro.
+- New players start driving immediately in an easier first shift with hints; phones default to auto accelerate.
+- A daily login bonus with a 7-day streak and three daily challenges, shown on the menu and results.
 - Six vehicles, five upgrade tracks, paint colours and driver levels.
 - 25 hidden stars, a Free Drive mode, and day, sunset and night shifts.
 - **2 Players** (computers): split-screen race on one keyboard or with game controllers. Three minutes, shared parcels, most money wins. Player 1: WASD, Space drift, Left Shift nitro. Player 2: arrow keys, Enter drift, Right Shift nitro.
@@ -56,6 +58,7 @@ npm run test:audio   # every sound is audible and nothing clips
 npm run test:touch   # wheel, tilt and other touch options on phone and tablet sizes
 npm run test:split   # two-player split screen
 npm run test:ramps   # every ramp launches and lands cleanly
+npm run test:engagement  # first-visit start, daily bonus, challenges, garage dot
 npm run package      # CrazyGames upload folder and zip
 npm run media        # cover images and preview videos
 ```
@@ -77,6 +80,7 @@ Edit files in `src/`, not `dist/`. Set `BROWSER_PATH` if the tests cannot find a
 | `src/audio.js`, `src/save.js` | Synthesised sound and music, saved progress |
 | `src/versus.js` | Two-player split screen |
 | `src/ramps.js` | Jump ramps |
+| `src/daily.js` | Daily bonus and challenges |
 | `src/platform.js` | Optional CrazyGames SDK adapter |
 
 ## Credits
