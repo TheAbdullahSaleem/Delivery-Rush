@@ -147,28 +147,35 @@ export function createNet(onMessage) {
       code = cleanCode(roomCode);
       return new Promise((resolve, reject) => {
         let settled = false;
-        const fail = (message) => {
+        let attempt = null;
+        const fail = (message, kind = 'error') => {
           if (settled) return;
           settled = true;
-          close();
-          reject(new Error(message));
+          clearTimeout(timer);
+          // A newer join or room may have replaced this attempt: leave it alone
+          if (peer === attempt) close();
+          else attempt?.destroy();
+          const error = new Error(message);
+          error.kind = kind;
+          reject(error);
         };
-        const timer = setTimeout(() => fail("Couldn't reach that room. Check the code and try again."), 12000);
+        const timer = setTimeout(() => fail("Couldn't connect to that room. Check the code, or try again on Wi-Fi.", 'timeout'), 13000);
         peer = new Peer({ ...BROKER, debug: 0 });
+        attempt = peer;
         peer.on('error', (error) => {
-          if (!settled) {
-            clearTimeout(timer);
-            fail(describe(error));
-          } else onMessage({ type: 'error', message: describe(error) });
+          if (!settled) fail(describe(error));
+          else if (peer === attempt) onMessage({ type: 'error', message: describe(error) });
         });
         peer.on('open', () => {
+          if (peer !== attempt || settled) return;
           const conn = peer.connect(PREFIX + code, { reliable: true });
           toHost = conn;
           conn.on('open', () => {
+            if (settled) return;
             settled = true;
             clearTimeout(timer);
             heard.set(conn, Date.now());
-            resolve(peer.id);
+            resolve(attempt.id);
           });
           conn.on('data', (data) => {
             if (toHost !== conn) return;

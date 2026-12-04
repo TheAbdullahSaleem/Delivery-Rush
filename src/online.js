@@ -65,15 +65,19 @@ export function createOnline({
   let countdownShown = 0;
   let accumulator = 0;
   let sendTimer = 0;
-  let clockTimer = 0;
   let mapTimer = 0;
   let crashCooldown = 0;
+  let joinTicket = 0;
   let pending = 0; // guest waiting for the host to confirm a pickup or drop
   let route = null;
   let routeTimer = 0;
   let target = null;
   let time = 0;
+  let raceAt = 0; // when GO happens (performance.now() ms)
+  let endsAt = 0; // host: when the race ends
+  let nextShare = 0;
   const shown = new Map();
+  const now = () => performance.now();
   const text = (id, value) => {
     if (shown.get(id) === value) return;
     shown.set(id, value);
@@ -319,6 +323,7 @@ export function createOnline({
     timeLeft = seconds;
     phase = 'countdown';
     countdown = 3;
+    raceAt = now() + 3000;
     countdownShown = 0;
     accumulator = 0;
     pending = 0;
@@ -364,6 +369,45 @@ export function createOnline({
     else audio.gameOver();
     onRaceEnd();
   }
+
+  function goRace() {
+    if (phase !== 'countdown') return;
+    countdown = 0;
+    phase = 'race';
+    if (net.isHost) {
+      endsAt = now() + timeLeft * 1000;
+      nextShare = 0;
+    }
+    showCountdown('GO!');
+    audio.countdown(true);
+    setTimeout(() => showCountdown(''), 800);
+    syncMarkers();
+  }
+
+  function relayPositions() {
+    net.broadcast({ t: 'pos', list: [...players.values()].map((p) => ({ id: p.id, x: p.x, z: p.z, h: p.h ?? p.th ?? 0, y: p.y ?? p.ty ?? 0 })) });
+  }
+
+  /** The host's referee duties, driven by the clock rather than by frames. */
+  function hostClock() {
+    if (!net.isHost) return;
+    if (phase === 'countdown' && now() >= raceAt) goRace();
+    if (phase !== 'race') return;
+    timeLeft = Math.max(0, (endsAt - now()) / 1000);
+    if (now() >= nextShare) {
+      nextShare = now() + 1000;
+      shareState();
+    }
+    if (timeLeft <= 0) finish();
+  }
+
+  // Browsers stop animation frames in background tabs, so the host also
+  // keeps time and relays positions from a timer (at least once a second).
+  setInterval(() => {
+    if (!net.isHost || (phase !== 'race' && phase !== 'countdown')) return;
+    hostClock();
+    if (document.hidden) relayPositions();
+  }, 250);
 
   function receive(message) {
     switch (message.type || message.t) {
@@ -495,6 +539,7 @@ export function createOnline({
     },
 
     async create() {
+      joinTicket++; // any join still in flight no longer matters
       setStatus('Creating a room…');
       try {
         await net.hostRoom();
@@ -519,8 +564,15 @@ export function createOnline({
         return false;
       }
       setStatus('Joining…');
+      const ticket = ++joinTicket;
       try {
-        await net.joinRoom(clean);
+        // A lost handshake message just stalls; one quiet retry fixes most of those
+        await net.joinRoom(clean).catch((error) => {
+          if (error.kind !== 'timeout' || ticket !== joinTicket) throw error;
+          setStatus('Still connecting…');
+          return net.joinRoom(clean);
+        });
+        if (ticket !== joinTicket) return false;
         phase = 'lobby';
         clearPlayers();
         net.send({ t: 'hello', name: save.data.onlineName });
@@ -528,6 +580,7 @@ export function createOnline({
         renderLobby();
         return true;
       } catch (error) {
+        if (ticket !== joinTicket) return false; // a newer attempt took over
         phase = 'idle';
         setStatus(error.message, true);
         return false;
@@ -548,22 +601,15 @@ export function createOnline({
       let controls = menuOpen ? IDLE : input.read();
 
       if (phase === 'countdown') {
+        countdown = Math.max(0, (raceAt - now()) / 1000);
         const label = Math.ceil(countdown);
-        if (label !== countdownShown) {
+        if (label > 0 && label !== countdownShown) {
           countdownShown = label;
           showCountdown(String(label));
           audio.countdown(false);
         }
-        countdown -= dt;
         controls = IDLE;
-        if (countdown <= 0) {
-          countdown = 0;
-          phase = 'race';
-          showCountdown('GO!');
-          audio.countdown(true);
-          setTimeout(() => showCountdown(''), 800);
-          syncMarkers();
-        }
+        if (countdown <= 0) goRace();
       }
       if (phase === 'results') controls = IDLE;
 
@@ -627,20 +673,13 @@ export function createOnline({
         const pos = { x: +player.x.toFixed(2), z: +player.z.toFixed(2), h: +player.heading.toFixed(3), y: +player.y.toFixed(2) };
         if (net.isHost) {
           if (mine) Object.assign(mine, pos);
-          net.broadcast({ t: 'pos', list: [...players.values()].map((p) => ({ id: p.id, x: p.x, z: p.z, h: p.h ?? p.th ?? 0, y: p.y ?? p.ty ?? 0 })) });
+          relayPositions();
         } else net.send({ t: 'pos', ...pos });
       }
 
-      // The host runs the clock
-      if (net.isHost && phase === 'race') {
-        timeLeft = Math.max(0, timeLeft - dt);
-        clockTimer -= dt;
-        if (clockTimer <= 0) {
-          clockTimer = 1;
-          shareState();
-        }
-        if (timeLeft <= 0) finish();
-      } else if (phase === 'race') timeLeft = Math.max(0, timeLeft - dt);
+      // The host runs the clock; guests count down between its updates
+      if (net.isHost) hostClock();
+      else if (phase === 'race') timeLeft = Math.max(0, timeLeft - dt);
 
       // Other couriers glide toward their latest positions
       for (const p of players.values()) {

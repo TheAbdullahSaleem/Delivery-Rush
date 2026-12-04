@@ -12,7 +12,7 @@ const browserPath = [
 ].find((p) => p && existsSync(p));
 const shots = process.env.SHOTS || join(tmpdir(), 'delivery-rush-online');
 mkdirSync(shots, { recursive: true });
-const url = `${pathToFileURL('index.html').href}?debug`;
+const url = `${process.env.GAME_URL || pathToFileURL('index.html').href}?debug`;
 
 let failures = 0;
 const check = (ok, name, detail = '') => {
@@ -23,21 +23,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const errors = [];
 const browsers = [];
 
+// One browser, one private context per player (like two separate people)
+let shared = null;
 async function open(label) {
-  const browser = await puppeteer.launch({
-    executablePath: browserPath,
-    headless: true,
-    userDataDir: mkdtempSync(join(tmpdir(), `delivery-rush-${label}-`)),
-    args: ['--edge-skip-compat-layer-relaunch', '--enable-gpu', '--ignore-gpu-blocklist',
-      '--disable-background-timer-throttling', '--disable-renderer-backgrounding'],
-  });
-  browsers.push(browser);
-  const page = await browser.newPage();
+  if (!shared) {
+    shared = await puppeteer.launch({
+      executablePath: browserPath,
+      headless: true,
+      userDataDir: mkdtempSync(join(tmpdir(), 'delivery-rush-online-')),
+      args: ['--edge-skip-compat-layer-relaunch', '--enable-gpu', '--ignore-gpu-blocklist',
+        '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'],
+    });
+    browsers.push(shared);
+  }
+  const context = await shared.createBrowserContext();
+  const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && errors.push(`${label}: ${m.text()}`));
   await page.setViewport({ width: 1280, height: 720 });
-  await page.goto(url);
-  await page.waitForFunction('window.__game && getComputedStyle(document.getElementById("loading")).visibility === "hidden"');
+  await page.goto(url, { timeout: 120000 });
+  await page.waitForFunction('window.__game && getComputedStyle(document.getElementById("loading")).visibility === "hidden"', { timeout: 120000 });
   page.g = (expr) => page.evaluate(expr);
   page.until = (expr, timeout = 20000) => page.waitForFunction(expr, { timeout }).then(() => true, () => false);
   page.tap = async (selector) => {
@@ -131,6 +136,22 @@ try {
   check(await host.g('__game.mode === "online" && !document.getElementById("online-menu").classList.contains("show")'), 'back to the race');
   await guest.screenshot({ path: join(shots, 'race-guest.png') });
 
+  // A host in a background tab gets no animation frames: the race must go on
+  await host.g('__game.freeze(true)');
+  const h1 = await host.g('__game.online.state.timeLeft');
+  const g1 = await guest.g('__game.online.state.players.find((p) => p.id === "host").money');
+  await sleep(2500);
+  const h2 = await host.g('__game.online.state.timeLeft');
+  check(h2 < h1 - 1.5, 'race clock keeps running when the host tab is in the background', `${h1.toFixed(1)} -> ${h2.toFixed(1)}`);
+  // The guest can still score while the host is in the background
+  const job2 = await guest.g('(() => { const j = __game.online.state.jobs[0]; const a = __game.city.addresses[j.p]; return { id: j.id, x: a.x, z: a.z }; })()');
+  await guest.g(`__game.player.place(${job2.x}, ${job2.z}, 0)`);
+  check(await guest.until(`(__game.online.state.players.find((p) => p.id === __game.online.state.me) || {}).carried?.id === ${job2.id}`, 5000), 'guests can pick up while the host tab is hidden',
+    await guest.g(`JSON.stringify({ me: __game.online.state.me, mine: __game.online.state.players.find((p) => p.id === __game.online.state.me), job: ${job2.id}, jobs: __game.online.state.jobs.map((j) => j.id), p: [__game.player.x, __game.player.z], phase: __game.online.phase, mode: __game.mode })`)
+    + ' host: ' + await host.g('JSON.stringify(__game.online.state.players.filter((p) => p.id !== "host").map((p) => [p.x, p.z, p.carried]))'));
+  await host.g('__game.freeze(false)');
+  void g1;
+
   // ---- Results ----------------------------------------------------------------------
   await host.g('__game.online.finish()');
   check(await host.until('__game.mode === "onresults"', 3000) && await guest.until('__game.mode === "onresults"', 5000), 'race ends for everyone');
@@ -159,9 +180,10 @@ try {
   await host.tap('#online [data-action="on-create"]');
   await host.until('!document.getElementById("on-room-view").hidden');
   const code2 = await host.g('document.getElementById("on-code").textContent');
-  await guest.goto(`${url}&room=${code2}`);
+  await guest.goto(`${url}&room=${code2}`, { timeout: 120000 });
   await guest.waitForFunction('window.__game');
-  check(await guest.until('__game.mode === "lobby" && document.querySelectorAll("#on-players li:not(.empty)").length === 2'), 'an invite link joins the room directly');
+  check(await guest.until('__game.mode === "lobby" && document.querySelectorAll("#on-players li:not(.empty)").length === 2'), 'an invite link joins the room directly',
+    await guest.g('JSON.stringify({ mode: __game.mode, status: document.getElementById("on-status").textContent, n: document.querySelectorAll("#on-players li:not(.empty)").length, href: location.search })'));
   await host.tap('#online [data-action="on-leave"]');
   check(await guest.until('__game.mode === "lobby" && document.getElementById("on-status").textContent.includes("closed")', 8000), 'guests hear when the host closes the room');
 
