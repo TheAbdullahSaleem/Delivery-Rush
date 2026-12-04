@@ -91,10 +91,31 @@ try {
   check(await host.until('__game.online.phase === "race"', 6000) && await guest.until('__game.online.phase === "race"', 6000), 'countdown ends in GO');
   check(await guest.g('Math.abs(__game.online.state.timeLeft - 180) < 4'), 'three-minute race');
 
-  // The guest drives; the host sees the car move
+  // The guest drives; the host sees the car move, close to where it really is
+  // Like a real internet connection: about 60 ms each way plus jitter (both directions = ~120 ms+)
+  if (process.env.LAG !== '0') for (const p of [host, guest]) await p.g('window.__netLag = { ms: 60, jitter: 25 }');
+  await guest.g('__game.player.place(-93.4, -150, 0)'); // a long straight road
   await guest.keyboard.down('KeyW');
-  await sleep(1500);
+  await sleep(3000);
+  const gaps = [];
+  for (let i = 0; i < 6; i++) {
+    const real = await guest.g('({ x: __game.player.x, z: __game.player.z, vx: __game.player.vx, vz: __game.player.vz, t: Date.now() })');
+    const shown = await host.g('(() => { const r = __game.online.remotes()[0]; return { x: r.cx, z: r.cz, t: Date.now() }; })()');
+    // Compare at the same moment: move the real position on by the time between the two reads
+    const dt = (shown.t - real.t) / 1000;
+    const ex = shown.x - (real.x + real.vx * dt);
+    const ez = shown.z - (real.z + real.vz * dt);
+    const v = Math.hypot(real.vx, real.vz) || 1;
+    if (process.env.TRACE) console.log(`  gap ${Math.hypot(ex, ez).toFixed(2)} m, along ${((ex * real.vx + ez * real.vz) / v).toFixed(2)} m`);
+    gaps.push(Math.hypot(ex, ez));
+    await sleep(150);
+  }
+  const speed = await guest.g('Math.round(__game.player.speed * 4.2)');
+  gaps.sort((a, b) => a - b);
+  const typical = gaps[Math.floor(gaps.length / 2)];
+  check(typical < 4, 'a moving car shows close to where it really is', `typical gap ${typical.toFixed(1)} m at ${speed} km/h`);
   await guest.keyboard.up('KeyW');
+  for (const p of [host, guest]) await p.g('window.__netLag = null');
   await guest.keyboard.down('Space');
   await sleep(2500);
   await guest.keyboard.up('Space');
@@ -105,8 +126,11 @@ try {
 
   // Guest picks up a parcel (host referees it)
   const job = await guest.g('(() => { const j = __game.online.state.jobs[0]; const a = __game.city.addresses[j.p]; return { id: j.id, x: a.x, z: a.z, d: j.d }; })()');
+  const pickStart = Date.now();
   await guest.g(`__game.player.place(${job.x}, ${job.z}, 0)`);
   check(await guest.until(`(__game.online.state.players.find((p) => p.id === __game.online.state.me) || {}).carried?.id === ${job.id}`, 5000), 'guest picks up a parcel');
+  const pickMs = Date.now() - pickStart;
+  check(pickMs < 1500, 'pickup is confirmed quickly', `${pickMs} ms`);
   check(await host.until(`__game.online.state.players.some((p) => p.id !== 'host' && p.carried?.id === ${job.id})`, 3000), 'host records the pickup');
   check(await host.until(`__game.online.state.jobs.length === 5 && !__game.online.state.jobs.some((j) => j.id === ${job.id})`, 3000), 'a new parcel replaces it for everyone');
   check(await guest.until('__game.online.state.jobs.length === 5'), 'guest sees the refilled parcels');

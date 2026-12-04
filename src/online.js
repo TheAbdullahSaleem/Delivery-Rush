@@ -17,7 +17,8 @@ const RACE_SECONDS = 180;
 const JOB_COUNT = 5;
 const REACH = 5.2;
 const STEP = 1 / 120;
-const SEND_EVERY = 1 / 15;
+const SEND_EVERY = 1 / 20;
+const PREDICT = 0.5; // seconds we extrapolate a car past its last update
 export const COLORS = [0xff5a3c, 0x2d9cff, 0x3fbf5a, 0xb36bff];
 const CSS = ['#ff5a3c', '#2d9cff', '#3fbf5a', '#b36bff'];
 const PICKUP_COLOR = 0xffc531;
@@ -68,6 +69,7 @@ export function createOnline({
   let mapTimer = 0;
   let crashCooldown = 0;
   let joinTicket = 0;
+  let seq = 0; // numbers my position updates so stale ones are ignored
   let pending = 0; // guest waiting for the host to confirm a pickup or drop
   let route = null;
   let routeTimer = 0;
@@ -202,21 +204,25 @@ export function createOnline({
     begin(message);
   }
 
-  function hostTake(id, jobId) {
+  /** Where a player says they are, if it fits what we last heard (stops teleport cheats). */
+  const placeOf = (p, spot) => (spot && Number.isFinite(spot.x) && Number.isFinite(spot.z)
+    && Math.hypot(spot.x - p.x, spot.z - p.z) < 35 ? spot : p);
+
+  function hostTake(id, jobId, spot = null) {
     const p = players.get(id);
     const job = jobs.find((j) => j.id === jobId);
     if (phase !== 'race' || !p || p.carried || !job) return;
-    if (manhattan(p, addresses[job.p]) > 12) return; // must really be there
+    if (manhattan(placeOf(p, spot), addresses[job.p]) > 12) return; // must really be there
     p.carried = job;
     jobs = jobs.filter((j) => j !== job);
     fill();
     shareState({ kind: 'take', id, job });
   }
 
-  function hostDrop(id) {
+  function hostDrop(id, spot = null) {
     const p = players.get(id);
     if (phase !== 'race' || !p || !p.carried) return;
-    if (manhattan(p, addresses[p.carried.d]) > 12) return;
+    if (manhattan(placeOf(p, spot), addresses[p.carried.d]) > 12) return;
     const pay = p.carried.pay;
     p.money += pay;
     p.deliveries++;
@@ -337,7 +343,7 @@ export function createOnline({
     player.setParcels(0);
     for (const p of players.values()) {
       Object.assign(p, { money: 0, deliveries: 0, carried: null, x: city.spawn.x + OFFSETS[p.slot], z: city.spawn.z, h: 0, y: 0 });
-      Object.assign(p, { tx: p.x, tz: p.z, th: 0, ty: 0 });
+      Object.assign(p, { tx: p.x, tz: p.z, th: 0, ty: 0, tvx: 0, tvz: 0, vx: 0, vz: 0, seq: undefined, at: 0, cx: undefined, cz: undefined, cy: undefined, ch: undefined });
       dropModel(p);
       ensureModel(p);
     }
@@ -385,7 +391,13 @@ export function createOnline({
   }
 
   function relayPositions() {
-    net.broadcast({ t: 'pos', list: [...players.values()].map((p) => ({ id: p.id, x: p.x, z: p.z, h: p.h ?? p.th ?? 0, y: p.y ?? p.ty ?? 0 })) });
+    net.broadcastFast({
+      t: 'pos',
+      list: [...players.values()].map((p) => ({
+        id: p.id, x: p.x, z: p.z, h: p.h ?? 0, y: p.y ?? 0, vx: p.vx ?? 0, vz: p.vz ?? 0, s: p.seq ?? 0,
+        a: p.id === me || !p.at ? 0 : Math.round(now() - p.at), // how old this position already is
+      })),
+    });
   }
 
   /** The host's referee duties, driven by the clock rather than by frames. */
@@ -409,6 +421,32 @@ export function createOnline({
     if (document.hidden) relayPositions();
   }, 250);
 
+  /** A newer position for another car (out-of-order updates are dropped). */
+  /** `age` is how many ms ago the position was true on the sender's screen. */
+  function track(p, m, age) {
+    if (!p || !Number.isFinite(m.x) || !Number.isFinite(m.z)) return;
+    if (Number.isFinite(m.s) && Number.isFinite(p.seq) && m.s <= p.seq && m.s > p.seq - 1000) return;
+    p.seq = m.s;
+    p.at = now() - clamp(age || 0, 0, 1000);
+    Object.assign(p, {
+      tx: m.x, tz: m.z, th: m.h || 0, ty: m.y || 0, tvx: m.vx || 0, tvz: m.vz || 0,
+      x: m.x, z: m.z, h: m.h || 0, y: m.y || 0, vx: m.vx || 0, vz: m.vz || 0,
+    });
+    // Keep the car where it is drawn now and blend the correction away smoothly
+    if (p.cx !== undefined) {
+      const [px, pz] = predicted(p);
+      p.ox = p.cx - px;
+      p.oz = p.cz - pz;
+      if (Math.hypot(p.ox, p.oz) > 18) p.ox = p.oz = 0; // respawn or teleport: snap
+    }
+  }
+
+  /** Where a car should be right now, from its last known position and speed. */
+  function predicted(p) {
+    const ahead = p.at ? Math.min((now() - p.at) / 1000, PREDICT) : 0;
+    return [(p.tx ?? 0) + (p.tvx || 0) * ahead, (p.tz ?? 0) + (p.tvz || 0) * ahead];
+  }
+
   function receive(message) {
     switch (message.type || message.t) {
       // --- connection events
@@ -429,20 +467,17 @@ export function createOnline({
         if (net.isHost) hostJoin(message.from, message.name);
         break;
       case 'take':
-        if (net.isHost) hostTake(message.from, message.job);
+        if (net.isHost) hostTake(message.from, message.job, message);
         break;
       case 'drop':
-        if (net.isHost) hostDrop(message.from);
+        if (net.isHost) hostDrop(message.from, message);
         break;
       case 'pos':
-        if (net.isHost && message.from !== 'host') {
-          const p = players.get(message.from);
-          if (p) Object.assign(p, { tx: message.x, tz: message.z, th: message.h, ty: message.y, x: message.x, z: message.z, h: message.h, y: message.y });
-        } else if (!net.isHost) {
+        if (net.isHost && message.from !== 'host') track(players.get(message.from), message, net.oneWay(message.from));
+        else if (!net.isHost) {
+          const delay = net.oneWay();
           for (const item of message.list) {
-            if (item.id === me) continue;
-            const p = players.get(item.id);
-            if (p) Object.assign(p, { tx: item.x, tz: item.z, th: item.h, ty: item.y, x: item.x, z: item.z });
+            if (item.id !== me) track(players.get(item.id), item, (item.a || 0) + delay);
           }
         }
         break;
@@ -648,20 +683,20 @@ export function createOnline({
         if (!mine.carried) {
           const job = jobs.find((j) => Math.hypot(addresses[j.p].x - player.x, addresses[j.p].z - player.z) < REACH);
           if (job) {
-            pending = 1;
+            pending = 0.35;
             if (net.isHost) {
               Object.assign(mine, { x: player.x, z: player.z });
               hostTake(me, job.id);
-            } else net.send({ t: 'take', job: job.id });
+            } else net.send({ t: 'take', job: job.id, x: player.x, z: player.z });
           }
         } else {
           const drop = addresses[mine.carried.d];
           if (Math.hypot(drop.x - player.x, drop.z - player.z) < REACH) {
-            pending = 1;
+            pending = 0.35;
             if (net.isHost) {
               Object.assign(mine, { x: player.x, z: player.z });
               hostDrop(me);
-            } else net.send({ t: 'drop' });
+            } else net.send({ t: 'drop', x: player.x, z: player.z });
           }
         }
       }
@@ -670,11 +705,14 @@ export function createOnline({
       sendTimer -= dt;
       if (sendTimer <= 0) {
         sendTimer = SEND_EVERY;
-        const pos = { x: +player.x.toFixed(2), z: +player.z.toFixed(2), h: +player.heading.toFixed(3), y: +player.y.toFixed(2) };
+        const pos = {
+          x: +player.x.toFixed(2), z: +player.z.toFixed(2), h: +player.heading.toFixed(3), y: +player.y.toFixed(2),
+          vx: +player.vx.toFixed(2), vz: +player.vz.toFixed(2), s: ++seq,
+        };
         if (net.isHost) {
-          if (mine) Object.assign(mine, pos);
+          if (mine) Object.assign(mine, { ...pos, seq: pos.s });
           relayPositions();
-        } else net.send({ t: 'pos', ...pos });
+        } else net.sendFast({ t: 'pos', ...pos });
       }
 
       // The host runs the clock; guests count down between its updates
@@ -684,9 +722,14 @@ export function createOnline({
       // Other couriers glide toward their latest positions
       for (const p of players.values()) {
         if (p.id === me || !p.model) continue;
-        const k = damp(12, dt);
-        p.cx = p.cx === undefined ? p.tx : p.cx + (p.tx - p.cx) * k;
-        p.cz = p.cz === undefined ? p.tz : p.cz + (p.tz - p.cz) * k;
+        // Predicted position plus a correction that fades out: no trailing behind
+        const [px, pz] = predicted(p);
+        const fade = Math.exp(-8 * dt);
+        p.ox = (p.ox || 0) * fade;
+        p.oz = (p.oz || 0) * fade;
+        p.cx = px + p.ox;
+        p.cz = pz + p.oz;
+        const k = damp(14, dt);
         p.cy = p.cy === undefined ? p.ty : p.cy + ((p.ty || 0) - p.cy) * k;
         p.ch = p.ch === undefined ? p.th : wrapAngle(p.ch + wrapAngle((p.th || 0) - p.ch) * k);
         p.model.root.position.set(p.cx || 0, p.cy || 0, p.cz || 0);
