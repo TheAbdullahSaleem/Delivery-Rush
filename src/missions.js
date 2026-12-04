@@ -140,7 +140,7 @@ export function createMissions(scene, city, emit) {
     state.jobs.some((j) => manhattan(j.pickup, spot) < 70) ||
     state.carried.some((c) => manhattan(c.job.drop, spot) < 40);
 
-  const createJob = (player, near) => {
+  const createJob = (player, near, forced = null) => {
     const first = state.tutorial && state.deliveries === 0 && !state.carried.length && near;
     const pickup =
       // A brand-new player's first parcel is just down the road
@@ -154,7 +154,7 @@ export function createMissions(scene, city, emit) {
       pickSpot((a) => a !== pickup && manhattan(a, pickup) > 100 && manhattan(a, pickup) < longest) ||
       pickSpot((a) => manhattan(a, pickup) > 100);
     const roll = Math.random();
-    const type = state.deliveries < 1 || roll < 0.55 ? 'standard' : roll < 0.78 ? 'express' : 'fragile';
+    const type = forced || (state.deliveries < 1 || roll < 0.55 ? 'standard' : roll < 0.78 ? 'express' : 'fragile');
     const distance = manhattan(pickup, drop);
     return {
       id: nextId++, pickup, drop, type, distance,
@@ -204,7 +204,7 @@ export function createMissions(scene, city, emit) {
     const tip = fast ? Math.round(job.pay * 0.25) : 0;
     const total = Math.round(base * multiplier + tip);
     const pressure = Math.max(0.42, 1 - state.deliveries * 0.035);
-    const bonusTime = state.freeRoam ? 0 : Math.round((job.distance / 14 + 8) * pressure);
+    const bonusTime = state.freeRoam ? 0 : Math.round((job.distance / 14 + 8) * pressure) + (job.type === 'gold' ? 8 : 0);
     state.timeLeft += bonusTime;
     state.earnings += total;
     emit('deliver', { job, total, tip, fast, condition, multiplier, combo: state.combo, bonusTime });
@@ -224,7 +224,7 @@ export function createMissions(scene, city, emit) {
       Object.assign(state, {
         active: true, freeRoam, tutorial, jobs: [], carried: [], timeLeft: freeRoam ? 0 : SHIFT_TIME + (tutorial ? 30 : 0), elapsed: 0,
         capacity, armor, combo: 0, comboTime: 0, earnings: 0, deliveries: 0, bestCombo: 0,
-        nearMisses: 0, stars: 0,
+        nearMisses: 0, stars: 0, overtimeUsed: false, goldTimer: 35,
       });
       refreshTokens();
       fillJobs(player);
@@ -235,6 +235,14 @@ export function createMissions(scene, city, emit) {
       state.active = false;
       state.jobs = [];
       state.carried = [];
+      syncMarkers();
+    },
+
+    /** Overtime: the clock restarts with a few more seconds, once per shift. */
+    resume(seconds) {
+      state.active = true;
+      state.overtimeUsed = true;
+      state.timeLeft = seconds;
       syncMarkers();
     },
 
@@ -266,7 +274,7 @@ export function createMissions(scene, city, emit) {
       for (const item of list) {
         const d = manhattan(item.spot, player);
         // Express parcels jump the queue
-        const score = d * (item.drop && item.job.type === 'express' ? 0.55 : 1);
+        const score = d * (item.drop && item.job.type === 'express' ? 0.55 : !item.drop && item.job.type === 'gold' ? 0.35 : 1);
         if (!best || score < best.score) best = { ...item, score, distance: Math.hypot(item.spot.x - player.x, item.spot.z - player.z) };
       }
       return best;
@@ -296,6 +304,27 @@ export function createMissions(scene, city, emit) {
       for (const c of state.carried) c.age += dt;
 
       let changed = false;
+      const gold = state.jobs.find((j) => j.type === 'gold');
+      if (gold) {
+        gold.expires -= dt;
+        if (gold.expires <= 0) {
+          state.jobs.splice(state.jobs.indexOf(gold), 1);
+          fillJobs(player);
+          state.goldTimer = 40 + Math.random() * 20;
+          changed = true;
+          emit('goldGone', {});
+        }
+      } else if (state.deliveries > 0 && !state.carried.some((c) => c.job.type === 'gold')) {
+        state.goldTimer -= dt;
+        if (state.goldTimer <= 0) {
+          const job = createJob(player, true, 'gold');
+          job.expires = 30;
+          state.jobs[state.jobs.length - 1] = job;
+          state.goldTimer = 40 + Math.random() * 20;
+          changed = true;
+          emit('gold', { job });
+        }
+      }
       for (const job of [...state.jobs]) {
         if (state.carried.length >= state.capacity) break;
         if (Math.hypot(job.pickup.x - player.x, job.pickup.z - player.z) < PICKUP_RADIUS) {

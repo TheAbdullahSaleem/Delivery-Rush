@@ -36,7 +36,7 @@ Grab parcels, race across a low-poly island city and drop them off before the cl
 
 ## Full description
 
-You're the newest courier on the island. Pick up parcels from shops, offices and parks, follow the arrow and the mini-map, and get them to the door before time runs out. Deliver back to back to build a combo worth up to 2.5× pay. Express orders pay more if you're quick, and fragile ones pay more if you don't crash.
+You're the newest courier on the island. Pick up parcels from shops, offices and parks, follow the arrow and the mini-map, and get them to the door before time runs out. Deliver back to back to build a combo worth up to 2.5× pay. Express orders pay more if you're quick, fragile ones pay more if you don't crash, and golden parcels pay big if you can grab them in time.
 
 Come back every day for a growing login bonus and three fresh daily challenges. Spend your earnings on six vehicles, from a nimble scooter to a three-parcel truck, upgrade engines, handling, suspension, nitro and cargo space, and pick your paint. Launch off ramps in the parks and plaza, find all 25 hidden stars, take a relaxed free drive with no timer, or challenge a friend to a split-screen race on the same keyboard. Shifts run through day, sunset and night.
 

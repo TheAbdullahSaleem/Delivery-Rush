@@ -30,12 +30,12 @@ export const VEHICLES = [
   },
   {
     id: 'scooter', name: 'Dash Scooter', blurb: 'Tiny, twitchy and quick off the line. Handle crashes with care.',
-    level: 2, price: 600, speed: 20.2, accel: 15.8, turn: 3.0, grip: 10, armor: 0.65, cargo: 1,
+    level: 2, price: 400, speed: 20.2, accel: 15.8, turn: 3.0, grip: 10, armor: 0.65, cargo: 1,
     length: 2.4, width: 1.0, boost: 1.0, engine: 1.7,
   },
   {
     id: 'pickup', name: 'Haul Pickup', blurb: 'Carry two orders at once and shrug off fender benders.',
-    level: 3, price: 1500, speed: 20.9, accel: 12, turn: 2.3, grip: 8.5, armor: 1.45, cargo: 2,
+    level: 3, price: 1200, speed: 20.9, accel: 12, turn: 2.3, grip: 8.5, armor: 1.45, cargo: 2,
     length: 4.8, width: 2.25, boost: 1.1, engine: 0.85,
   },
   {
@@ -96,7 +96,9 @@ export const JOB_TYPES = {
   standard: { label: 'Standard', color: 0xffb21e, css: '#ffb21e', pay: 1.0, damage: 1.0 },
   express: { label: 'Express', color: 0xff4fa3, css: '#ff4fa3', pay: 1.55, damage: 1.0 },
   fragile: { label: 'Fragile', color: 0x35d6ff, css: '#35d6ff', pay: 1.45, damage: 2.2 },
+  gold: { label: 'Golden', color: 0xfff066, css: '#ffe14d', pay: 2.5, damage: 1.0 },
 };
+export const OVERTIME_SECONDS = 30;
 
 export const TOKEN_VALUE = 50;
 export const TOKEN_COUNT = 25;

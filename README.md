@@ -36,6 +36,8 @@ On a phone or tablet, the first Play asks how to steer (slider, steering wheel o
 - Drive into a beam to collect a parcel, then head for the green beam: the arrow points straight at it and the mini-map shows the road route.
 - Standard, Express (pays more, be quick) and Fragile (pays more, don't crash) orders.
 - Pickups and deliveries add time. Back-to-back deliveries build a combo worth up to 2.5×.
+- When the clock hits zero, one overtime per shift gives 30 more seconds.
+- Golden parcels turn up every 40–60 seconds: 2.5× pay and extra time, but only if grabbed within 30 seconds.
 - Near misses and drifting refill nitro.
 - Jump ramps in the parks and the central plaza: big air pays a small bonus and tops up nitro.
 - New players start driving immediately in an easier first shift with hints; phones default to auto accelerate.

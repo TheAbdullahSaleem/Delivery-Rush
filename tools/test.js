@@ -242,7 +242,11 @@ await page.keyboard.press('KeyM');
 
 // ---- Time up ----
 await g('__game.missions.state.timeLeft = 9.5; __game.advance(10)');
-check(await g('__game.mode') === 'results' && await shown('results'), 'clock running out shows results');
+check(await g('__game.mode') === 'overtime' && await shown('overtime'), 'clock running out offers overtime');
+await click('#overtime [data-action="overtime-yes"]');
+check(await g('__game.mode === "playing" && __game.missions.state.timeLeft > 25 && __game.missions.state.active'), 'overtime adds 30 seconds and the shift goes on');
+await g('__game.missions.state.timeLeft = 2; __game.advance(3)');
+check(await g('__game.mode') === 'results' && await shown('results'), 'the second time the clock runs out, the shift ends');
 check(await g('__game.save.data.stats.shifts') === 1 && await g('__game.save.data.stats.bestEarnings') > 0, 'shift stats saved');
 await sleep(1400);
 await shot('09-results');
@@ -370,6 +374,7 @@ const auto = await g(`(() => {
 console.log('INFO  messages before/after autopilot', errorsBeforeAuto, errors.length);
 console.log('INFO  autopilot shift', JSON.stringify(auto));
 check(auto.deliveries >= 3, 'a shift is winnable by simply following the GPS', `${auto.deliveries} deliveries`);
+if (await g('__game.mode') === 'overtime') await click('#overtime [data-action="overtime-no"]');
 if (await g('__game.mode') === 'playing') {
   await page.keyboard.press('Escape');
   await click('#pause [data-action="end"]');

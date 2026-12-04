@@ -141,6 +141,51 @@ const veteran = (extra = {}) => ({
   const earned = await g('__game.missions.state.earnings');
   check(after - before >= earned + 150, 'finishing a challenge in play pays its reward', `+$${after - before}, delivery $${earned}`);
   check((await g('document.getElementById("toast").textContent')).includes('Daily challenge complete'), 'and says so');
+
+  // Golden parcels: appear after the first delivery, pay big, and expire if ignored
+  await g('__game.missions.state.goldTimer = 0.05; __game.advance(0.2)');
+  const gold = await g('(() => { const j = __game.missions.state.jobs.find((x) => x.type === "gold"); return j ? { pay: j.pay, distance: j.distance, expires: j.expires } : null; })()');
+  check(gold && gold.expires > 25, 'a golden parcel appears', JSON.stringify(gold));
+  check(gold && gold.pay >= Math.round((22 + gold.distance * 0.24) * 2.4), 'it pays about 2.5×', gold && `$${gold.pay}`);
+  check((await g('document.getElementById("toast").textContent')).includes('Golden parcel'), 'the player is told where it is');
+  check(await g('__game.target && __game.target.job.type === "gold"'), 'the arrow heads for it');
+  const timeBefore = await g('__game.missions.state.timeLeft');
+  const goldPaid = await g(`(() => {
+    const s = __game.missions.state;
+    const j = s.jobs.find((x) => x.type === 'gold');
+    const before = s.earnings;
+    __game.player.place(j.pickup.x, j.pickup.z, 0); __game.advance(0.7);
+    __game.player.place(j.drop.x, j.drop.z, 0); __game.advance(0.7);
+    return s.earnings - before;
+  })()`);
+  check(goldPaid >= gold.pay, 'delivering it pays out', `$${goldPaid}`);
+  check(await g('__game.missions.state.timeLeft') > timeBefore + 8, 'and adds extra time');
+  await g('__game.missions.state.goldTimer = 0.05; __game.advance(0.2)');
+  await g('__game.missions.state.jobs.find((x) => x.type === "gold").expires = 0.05; __game.advance(0.2)');
+  check(await g('!__game.missions.state.jobs.some((x) => x.type === "gold") && __game.missions.state.jobs.length === 3'), 'an ignored golden parcel disappears and is replaced');
+  await context.close();
+}
+
+// ---- Overtime ---------------------------------------------------------------------------
+{
+  const { page, context, g } = await open({ save: veteran({ daily: { day: today, streak: 1 } }) });
+  await g('document.querySelector("#menu [data-action=start]").click()');
+  await g('__game.advance(3.3); __game.missions.state.timeLeft = 1; __game.advance(1.5)');
+  check(await g('__game.mode === "overtime" && document.getElementById("overtime").classList.contains("show")'), 'time up offers overtime');
+  const frozen = await g('__game.missions.state.timeLeft');
+  await g('__game.advance(2)');
+  check(await g('__game.missions.state.timeLeft') === frozen, 'the game waits while the player decides');
+  await page.screenshot({ path: join(shots, 'overtime.png') });
+  await page.click('#overtime [data-action="overtime-yes"]');
+  check(await g('__game.mode === "playing" && __game.missions.state.timeLeft >= 29'), 'Keep going adds 30 seconds');
+  await g('__game.missions.state.timeLeft = 1; __game.advance(1.5)');
+  check(await g('__game.mode') === 'results', 'overtime is offered once per shift');
+  await sleep(300);
+  await page.click('#results [data-action="again"]');
+  await g('__game.advance(3.3); __game.missions.state.timeLeft = 1; __game.advance(1.5)');
+  check(await g('__game.mode') === 'overtime', 'each new shift gets its own overtime');
+  await page.click('#overtime [data-action="overtime-no"]');
+  check(await g('__game.mode') === 'results', 'Finish shift goes to the results');
   await context.close();
 }
 

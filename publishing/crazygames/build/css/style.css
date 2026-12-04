@@ -671,3 +671,8 @@ body.vs-tall .vs-divider { top: calc(50% - 2px); height: 4px; left: 0; right: 0;
 @media (max-height: 430px) and (orientation: landscape) {
   #results .r-daily { display: none; }
 }
+
+/* Overtime offer */
+#overtime { z-index: 22; }
+#overtime .ot-stats { font: 400 20px var(--display); }
+#overtime .ot-stats b { color: var(--yellow); }

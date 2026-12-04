@@ -1,7 +1,7 @@
 // Delivery Rush 3D: boot, game states and the main loop.
 import * as THREE from 'three';
 import {
-  VEHICLES, PAINTS, UPGRADES, JOB_TYPES, PICKUP_BONUS, vehicleStats, upgradeCost, levelFromXp,
+  VEHICLES, PAINTS, UPGRADES, JOB_TYPES, PICKUP_BONUS, OVERTIME_SECONDS, vehicleStats, upgradeCost, levelFromXp,
 } from './config.js';
 import { save } from './save.js';
 import { createInput } from './input.js';
@@ -149,6 +149,8 @@ async function boot() {
   function qualityName() {
     const q = save.data.settings.quality;
     if (q !== 'auto') return q;
+    // Phones with little memory start on Low: smooth beats pretty on a cheap phone
+    if (!autoTier && coarse && (navigator.deviceMemory || 8) <= 3) return 'low';
     return autoTier ?? (coarse || (navigator.hardwareConcurrency || 4) <= 4 ? 'medium' : 'high');
   }
 
@@ -191,7 +193,7 @@ async function boot() {
 
   // ---------------- Screens ----------------
   function baseScreen() {
-    return { menu: 'menu', garage: 'garage', paused: 'pause', results: 'results', vsresults: 'vs-results' }[mode];
+    return { menu: 'menu', garage: 'garage', paused: 'pause', results: 'results', vsresults: 'vs-results', overtime: 'overtime' }[mode];
   }
 
   function refreshScreens() {
@@ -423,6 +425,18 @@ async function boot() {
     return isBest;
   }
 
+  /** Time's up: one chance per shift to keep driving. */
+  function offerOvertime() {
+    mode = 'overtime';
+    modals.length = 0;
+    input.releaseAll();
+    audio.drive(false);
+    audio.tick();
+    document.getElementById('ot-earned').textContent = money(missions.state.earnings);
+    document.getElementById('ot-count').textContent = String(missions.state.deliveries);
+    refreshScreens();
+  }
+
   function endShift(ended) {
     const isBest = commitShift();
     if (isBest && missions.state.deliveries >= 3) platform.happytime();
@@ -521,7 +535,15 @@ async function boot() {
         ui.popup('Combo lost', '', true);
         break;
       case 'timeup':
-        endShift(false);
+        if (!freeRoam && !missions.state.overtimeUsed) offerOvertime();
+        else endShift(false);
+        break;
+      case 'gold':
+        audio.star();
+        ui.toast(`Golden parcel at ${data.job.pickup.name}! Grab it within 30 seconds for big pay.`, 4);
+        break;
+      case 'goldGone':
+        ui.popup('Golden parcel gone', 'Another will turn up soon', true);
         break;
     }
   }
@@ -562,6 +584,7 @@ async function boot() {
       if (modals.length) closeModal();
       else if (mode === 'playing' || mode === 'versus') pause();
       else if (mode === 'paused') resume();
+      else if (code === 'Escape' && mode === 'overtime') endShift(false);
       else if (code === 'Escape' && (mode === 'garage' || mode === 'results' || mode === 'vsresults')) toMenu();
       return;
     }
@@ -628,6 +651,17 @@ async function boot() {
     pause,
     resume,
     versus: startVersus,
+    'overtime-yes'() {
+      if (mode !== 'overtime') return;
+      missions.resume(OVERTIME_SECONDS);
+      mode = 'playing';
+      refreshScreens();
+      audio.countdown(true);
+      ui.toast(`Overtime! ${OVERTIME_SECONDS} more seconds.`, 2.5);
+    },
+    'overtime-no'() {
+      if (mode === 'overtime') endShift(false);
+    },
     'vs-again': startVersus,
     unstick() {
       if (pausedFrom === 'versus') {
@@ -965,7 +999,7 @@ async function boot() {
   function frame(dt, draw = true) {
     time += dt;
     const settings = save.data.settings;
-    const frozen = mode === 'paused' || mode === 'results' || mode === 'vsresults';
+    const frozen = mode === 'paused' || mode === 'results' || mode === 'vsresults' || mode === 'overtime';
 
     if (mode === 'playing' && !modals.length) updatePlaying(dt);
     else if (mode === 'versus' && !modals.length) versus.update(dt);
@@ -983,7 +1017,7 @@ async function boot() {
       city.update(time);
     }
 
-    if (mode === 'playing' || mode === 'paused') {
+    if (mode === 'playing' || mode === 'paused' || mode === 'overtime') {
       if (mode === 'playing') rig.follow(dt, player, settings.camera);
     } else if (mode === 'garage') rig.garage(dt, time, player);
     else if (mode === 'menu') rig.menu(dt, time);

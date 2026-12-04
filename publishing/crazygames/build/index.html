@@ -202,6 +202,17 @@
     </div>
   </section>
 
+  <!-- Overtime -->
+  <section id="overtime" class="screen modal">
+    <div class="card dialog">
+      <h2>Time's up!</h2>
+      <p class="ot-stats"><b id="ot-count">0</b> delivered · <b id="ot-earned">$0</b> earned</p>
+      <p>Keep driving? You get one overtime per shift.</p>
+      <button class="btn primary" data-action="overtime-yes"><svg class="i"><use href="#i-clock"/></svg>Keep going +30s</button>
+      <button class="btn" data-action="overtime-no">Finish shift</button>
+    </div>
+  </section>
+
   <!-- Results -->
   <section id="results" class="screen modal">
     <div class="card dialog wide">
@@ -255,7 +266,8 @@
         <ol class="steps">
           <li>Drive into a beam with a box over it to pick up a parcel.</li>
           <li>The arrow points straight at your destination. The mini-map shows the road route.</li>
-          <li>Every pickup and delivery adds time.</li>
+          <li>Every pickup and delivery adds time, and when the clock hits zero you get one overtime.</li>
+          <li>Golden parcels appear now and then: grab them fast for 2.5× pay.</li>
           <li>Deliver again quickly to build a combo, up to 2.5× pay.</li>
           <li>Hit the yellow ramps in the parks and the plaza at speed for big air: it pays a bonus and refills nitro.</li>
           <li>Spend your money on upgrades and new vehicles in the garage.</li>
