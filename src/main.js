@@ -18,6 +18,8 @@ import { createParticles, createSkidMarks } from './effects.js';
 import { createCameraRig } from './camera.js';
 import { createGuide } from './guide.js';
 import { createVersus } from './versus.js';
+import { createOnline } from './online.js';
+import { createLeaderboard } from './leaderboard.js';
 import { buildRamps } from './ramps.js';
 import { createDaily } from './daily.js';
 import { platform } from './platform.js';
@@ -74,6 +76,9 @@ async function boot() {
   const rig = createCameraRig(city.colliders);
   const minimap = createMinimap(document.getElementById('minimap'), city);
   const missions = createMissions(scene, city, onMissionEvent);
+  const board = createLeaderboard(save, (id) => VEHICLES.find((v) => v.id === id)?.name ?? '');
+  let boardTab = 'city';
+  let lastPlace = null;
   const daily = createDaily(save, { allStarsFound: () => save.data.tokens.length >= missions.tokens.length });
 
   const guide = createGuide(scene);
@@ -145,6 +150,50 @@ async function boot() {
   });
   let splitActive = false;
 
+  // Online rooms (player-to-player, the host's game referees)
+  const online = createOnline({
+    scene, city, renderer, traffic, props, particles, environment, audio, input, save, player,
+    onRaceStart() {
+      if (shiftOpen) commitShift();
+      mode = 'online';
+      modals.length = 0;
+      input.releaseAll();
+      missions.stop();
+      ui.setDriving(false);
+      refreshScreens();
+    },
+    onRaceEnd() {
+      mode = 'onresults';
+      modals.length = 0;
+      audio.drive(false);
+      refreshScreens();
+    },
+    onResult: (won, earned) => board.recordOnline(won, earned),
+    onClosed(reason) {
+      online.leave();
+      openOnline();
+      online.status(reason, true);
+    },
+  });
+
+  function openOnline() {
+    if (shiftOpen) commitShift();
+    leaveSplit();
+    missions.stop();
+    mode = 'lobby';
+    modals.length = 0;
+    ui.setDriving(false);
+    loadVehicle(save.data.selected);
+    parkAtDepot();
+    online.openLobby();
+    refreshScreens();
+  }
+
+  function leaveOnline() {
+    online.leave();
+    toMenu();
+  }
+
   // ---------------- Settings ----------------
   function qualityName() {
     const q = save.data.settings.quality;
@@ -193,14 +242,16 @@ async function boot() {
 
   // ---------------- Screens ----------------
   function baseScreen() {
-    return { menu: 'menu', garage: 'garage', paused: 'pause', results: 'results', vsresults: 'vs-results', overtime: 'overtime' }[mode];
+    return { menu: 'menu', garage: 'garage', paused: 'pause', results: 'results', vsresults: 'vs-results', overtime: 'overtime', lobby: 'online', onresults: 'online-results' }[mode];
   }
 
   function refreshScreens() {
-    const racing = mode === 'playing' || mode === 'versus';
+    const racing = mode === 'playing' || mode === 'versus' || mode === 'online';
     platform.setPlaying(racing && !modals.length);
     audio.setScene(racing ? 'drive' : mode === 'paused' ? 'paused' : 'menu');
     document.body.classList.toggle('versus', mode === 'versus' || (mode === 'paused' && pausedFrom === 'versus'));
+    document.body.classList.toggle('online', mode === 'online');
+    if (mode === 'online') document.body.classList.add('driving'); // shows the touch controls
     ui.show(...[baseScreen(), ...modals].filter(Boolean));
   }
 
@@ -266,8 +317,13 @@ async function boot() {
   }
 
   function closeModal() {
-    modals.pop();
+    const closed = modals.pop();
+    if (closed === 'daily') collectDaily();
     refreshScreens();
+    if (closed === 'daily' && driveAfterDaily) {
+      driveAfterDaily = false;
+      play(false);
+    }
   }
 
   function leaveSplit() {
@@ -326,13 +382,31 @@ async function boot() {
     if (welcome) showDailyBonus(welcome);
   }
 
-  function showDailyBonus(bonus) {
+  // Today's bonus waits in the daily window until the player collects it
+  let pendingBonus = null;
+  let driveAfterDaily = false;
+  const dailyButton = (text) => (document.getElementById('daily-go').textContent = text);
+
+  function showDailyBonus(bonus, { drive = false } = {}) {
+    pendingBonus = bonus;
+    driveAfterDaily = drive;
+    daily.collected = false;
+    ui.showBonus(bonus);
+    ui.renderDaily(daily);
+    dailyButton(drive ? `Collect ${money(bonus.amount)} & drive` : `Collect ${money(bonus.amount)}`);
+    openModal('daily');
+  }
+
+  function collectDaily() {
+    if (!pendingBonus) return;
+    const bonus = pendingBonus;
+    pendingBonus = null;
+    daily.collected = true;
     earn(bonus.amount);
     audio.coin();
     ui.refreshCareer(); // the money counter shows the bonus straight away
-    ui.showBonus(bonus);
     ui.renderDaily(daily);
-    openModal('daily');
+    dailyButton("Let's drive");
   }
 
   function toGarage() {
@@ -422,6 +496,7 @@ async function boot() {
     }
     stats.bestCombo = Math.max(stats.bestCombo, s.bestCombo);
     save.write();
+    lastPlace = s.freeRoam ? null : board.record(s, save.data.selected);
     return isBest;
   }
 
@@ -440,6 +515,7 @@ async function boot() {
   function endShift(ended) {
     const isBest = commitShift();
     if (isBest && missions.state.deliveries >= 3) platform.happytime();
+    if (!missions.state.freeRoam && missions.state.earnings > 0) platform.submitScore(Math.round(missions.state.earnings));
     mode = 'results';
     modals.length = 0;
     input.releaseAll();
@@ -447,6 +523,9 @@ async function boot() {
     missions.stop();
     ui.setDriving(false);
     ui.results(missions.state, { isBest, levelBefore: levelAtStart, ended });
+    const rank = document.getElementById('r-rank');
+    rank.textContent = board.describe(lastPlace);
+    rank.hidden = !lastPlace;
     ui.renderDaily(daily);
     refreshScreens();
     if (!ended) audio.gameOver();
@@ -582,13 +661,15 @@ async function boot() {
     if (code === 'Escape' || code === 'KeyP') {
       pendingStart = null;
       if (modals.length) closeModal();
+      else if (mode === 'online') openModal('online-menu');
+      else if (code === 'Escape' && (mode === 'lobby' || mode === 'onresults')) leaveOnline();
       else if (mode === 'playing' || mode === 'versus') pause();
       else if (mode === 'paused') resume();
       else if (code === 'Escape' && mode === 'overtime') endShift(false);
       else if (code === 'Escape' && (mode === 'garage' || mode === 'results' || mode === 'vsresults')) toMenu();
       return;
     }
-    if ((mode !== 'playing' && mode !== 'versus') || modals.length) return;
+    if ((mode !== 'playing' && mode !== 'versus' && mode !== 'online') || modals.length) return;
     if (code === 'KeyH') {
       audio.horn();
       // Honking makes nearby pedestrians step aside
@@ -643,6 +724,15 @@ async function boot() {
     'garage-back': toMenu,
     menu: toMenu,
     howto: () => openModal('howto'),
+    board() {
+      boardTab = 'city';
+      board.render(boardTab);
+      openModal('board');
+    },
+    'board-tab'(tab) {
+      boardTab = tab;
+      board.render(boardTab);
+    },
     settings: () => openModal('settings'),
     'close-modal'() {
       pendingStart = null;
@@ -651,6 +741,26 @@ async function boot() {
     pause,
     resume,
     versus: startVersus,
+    online: openOnline,
+    'on-shuffle': () => online.shuffleName(),
+    'on-create': () => online.create(),
+    'on-join': () => online.join(document.getElementById('on-code-input').value),
+    'on-begin': () => online.start(),
+    'on-again': () => online.again(),
+    'on-leave': leaveOnline,
+    'on-menu': () => openModal('online-menu'),
+    'on-copy'() {
+      const code = online.code;
+      const link = platform.inviteLink(code)
+        || (location.protocol.startsWith('http') ? `${location.origin}${location.pathname}?room=${code}` : null);
+      const copied = () => online.status(link ? 'Invite link copied! Send it to your friends.' : `Code ${code} copied!`);
+      const failed = () => online.status(`Your room code is ${code}. Friends tap Online, then Join.`);
+      try {
+        navigator.clipboard.writeText(link || code).then(copied, failed);
+      } catch {
+        failed();
+      }
+    },
     'overtime-yes'() {
       if (mode !== 'overtime') return;
       missions.resume(OVERTIME_SECONDS);
@@ -1003,11 +1113,15 @@ async function boot() {
 
     if (mode === 'playing' && !modals.length) updatePlaying(dt);
     else if (mode === 'versus' && !modals.length) versus.update(dt);
+    // Online races keep going while a menu is open: nobody else is paused
+    else if (mode === 'online' || mode === 'onresults') online.update(dt, modals.length > 0 || mode === 'onresults');
     else audio.drive(false);
 
     if (!frozen) {
       const split = mode === 'versus';
-      traffic.update(dt, mode === 'playing' ? player : split ? versus.players : null, split ? versus.cameras : rig.camera, (car) => {
+      const net = mode === 'online' || mode === 'onresults';
+      traffic.update(dt, mode === 'playing' || net ? player : split ? versus.players : null,
+        split ? versus.cameras : net ? online.camera : rig.camera, (car) => {
         const d = Math.hypot(car.x - player.x, car.z - player.z);
         if (d < 30) audio.horn(0.5);
       });
@@ -1020,7 +1134,7 @@ async function boot() {
     if (mode === 'playing' || mode === 'paused' || mode === 'overtime') {
       if (mode === 'playing') rig.follow(dt, player, settings.camera);
     } else if (mode === 'garage') rig.garage(dt, time, player);
-    else if (mode === 'menu') rig.menu(dt, time);
+    else if (mode === 'menu' || mode === 'lobby') rig.menu(dt, time);
 
     if (mode === 'playing') {
       for (let i = 0; i < missions.state.carried.length; i++) {
@@ -1047,6 +1161,8 @@ async function boot() {
 
     if (splitActive) {
       if (draw) versus.render();
+    } else if (mode === 'online' || mode === 'onresults') {
+      if (draw) online.render();
     } else {
       environment.update(time, mode === 'menu' ? { x: 0, z: 0 } : player, rig.camera);
       if (draw) renderer.render(scene, rig.camera);
@@ -1066,9 +1182,15 @@ async function boot() {
     const params = new URLSearchParams(location.search);
     const firstVisit = save.data.stats.deliveries === 0 && save.data.stats.shifts === 0;
     const real = !params.has('debug') || params.has('autostart');
+    const invite = platform.invitedRoom() || params.get('room');
     const bonus = daily.checkIn(firstVisit, { welcome: real });
-    if (bonus) showDailyBonus(bonus);
-    if (firstVisit && real) play(false);
+    // A brand-new player collects the day-one bonus and lands straight in a shift
+    if (bonus) showDailyBonus(bonus, { drive: firstVisit && !invite });
+    // Arriving through an invite link goes straight to that room
+    if (invite) {
+      openOnline();
+      online.join(invite);
+    } else if (firstVisit && real && !bonus) play(false);
   }
   rig.resize();
   renderer.compile(scene, rig.camera);
@@ -1096,7 +1218,7 @@ async function boot() {
   // Inspection hooks for automated tests (only with ?debug in the URL)
   if (new URLSearchParams(location.search).has('debug')) {
     window.__game = {
-      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio, versus, ramps, daily,
+      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio, versus, ramps, daily, online, board, platform,
       get target() { return target; },
       freeze(value) { frozen = value; },
       step(dt) { frame(dt); },

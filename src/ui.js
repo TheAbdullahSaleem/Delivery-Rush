@@ -77,11 +77,14 @@ export function createUI() {
       document.querySelectorAll('[data-bind="streak"]').forEach((e) => (e.textContent = `Day ${Math.max(1, daily.streak)}`));
       document.querySelectorAll('[data-bind="challenge-count"]').forEach((e) => (e.textContent = `${done}/3`));
       document.querySelectorAll('[data-bind="tomorrow"]').forEach((e) => (e.textContent = money(daily.tomorrow)));
-      $('daily-days').innerHTML = [1, 2, 3, 4, 5, 6, 7].map((n) => {
-        const day = Math.max(1, daily.streak);
-        const state = n <= day ? 'got' : n === day + 1 ? 'next' : '';
-        return `<i class="${state}"><small>Day ${n}</small>${money([100, 150, 200, 250, 300, 400, 500][n - 1])}</i>`;
+      const day = Math.max(1, daily.streak);
+      const week = Math.floor((day - 1) / 7) * 7; // after a week, show the next one
+      const days = [1, 2, 3, 4, 5, 6, 7].map((k) => {
+        const n = week + k;
+        const state = n < day || (n === day && daily.collected) ? 'got' : n === day ? 'today' : '';
+        return `<i class="${state}"><small>Day ${n}</small>${money(daily.bonusFor(n))}</i>`;
       }).join('');
+      document.querySelectorAll('[data-bind="days"]').forEach((e) => (e.innerHTML = days));
       $('r-daily').textContent = `Daily challenges ${done}/3 · come back tomorrow for ${money(daily.tomorrow)}`;
       const box = $('daily-bonus');
       if (!box.dataset.fresh) {
@@ -101,7 +104,7 @@ export function createUI() {
       const el = $('daily-bonus');
       el.dataset.fresh = '1';
       el.classList.remove('quiet');
-      el.innerHTML = `<b>+${money(bonus.amount)}</b><span>Day ${bonus.streak} bonus collected! Come back tomorrow for ${money(bonus.tomorrow)}.</span>`;
+      el.innerHTML = `<b>+${money(bonus.amount)}</b><span>Your day ${bonus.streak} bonus is ready! Come back tomorrow for ${money(bonus.tomorrow)}.</span>`;
       el.hidden = false;
     },
 

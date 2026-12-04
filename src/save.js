@@ -15,6 +15,8 @@ function defaults() {
     upgrades: Object.fromEntries(VEHICLES.map((v) => [v.id, blankUpgrades()])),
     paint: Object.fromEntries(VEHICLES.map((v, i) => [v.id, i % PAINTS.length])),
     tokens: [],
+    onlineName: '',
+    board: { shifts: [], online: { races: 0, wins: 0, best: 0 } },
     daily: { day: -1, streak: 0, challengeDay: -1, challenges: [], deferred: false },
     stats: { deliveries: 0, shifts: 0, bestEarnings: 0, bestCombo: 0, bestDeliveries: 0, distance: 0 },
     settings: { sfx: 0.8, music: 0.45, quality: 'auto', time: 'auto', camera: 0, shake: true, muted: false,
@@ -53,6 +55,22 @@ function sanitize(raw) {
   d.settings.camera = Math.floor(num(s.camera, 0, 0, 2));
   if (typeof s.shake === 'boolean') d.settings.shake = s.shake;
   if (typeof s.muted === 'boolean') d.settings.muted = s.muted;
+  if (typeof raw.onlineName === 'string') d.onlineName = raw.onlineName.slice(0, 40);
+  const board = raw.board || {};
+  if (Array.isArray(board.shifts)) {
+    d.board.shifts = board.shifts
+      .filter((e) => e && Number.isFinite(e.money) && e.money > 0)
+      .map((e) => ({
+        money: Math.round(num(e.money, 0)), deliveries: Math.floor(num(e.deliveries, 0, 0, 1e4)),
+        vehicle: VEHICLES.some((v) => v.id === e.vehicle) ? e.vehicle : 'hatch', at: num(e.at, 0, 0, 1e15),
+      }))
+      .sort((a, b) => b.money - a.money)
+      .slice(0, 5);
+  } else if (d.stats.bestEarnings > 0) {
+    // Players from before the leaderboard start with their best shift on it
+    d.board.shifts = [{ money: Math.round(d.stats.bestEarnings), deliveries: d.stats.bestDeliveries, vehicle: d.selected, at: 1 }];
+  }
+  for (const k of ['races', 'wins', 'best']) d.board.online[k] = Math.floor(num(board.online?.[k], 0));
   if (['slider', 'wheel', 'tilt'].includes(s.steer)) d.settings.steer = s.steer;
   if (['small', 'normal', 'large'].includes(s.touchSize)) d.settings.touchSize = s.touchSize;
   if (typeof s.autoGas === 'boolean') d.settings.autoGas = s.autoGas;

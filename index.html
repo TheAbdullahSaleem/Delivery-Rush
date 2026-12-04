@@ -30,6 +30,8 @@
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 2 11.5h3V21h5v-6h4v6h5v-9.5h3z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M4 12.5l5.5 5.5L20 6.5"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a5 5 0 0 1 5 5v3h2v12H5V10h2V7a5 5 0 0 1 5-5zm0 3a2 2 0 0 0-2 2v3h4V7a2 2 0 0 0-2-2z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 3h12v2h3.5v2.5c0 3-2 5-4.6 5.4A6 6 0 0 1 13.2 16v2.5H17V21H7v-2.5h3.8V16a6 6 0 0 1-3.7-3.1C4.5 12.5 2.5 10.5 2.5 7.5V5H6zm0 4.4H4.9c.1 1.6 1 2.7 1.6 3.1A9 9 0 0 1 6 8zm12 0V8c0 .9-.2 1.7-.5 2.5.6-.4 1.5-1.5 1.6-3.1z"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.8 3 2.8 16 0 19M12 2.5c-2.8 3-2.8 16 0 19"/></g></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9.5 9.5 0 0 1 0 13"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M16 9l6 6M22 9l-6 6"/></symbol>
     <symbol id="i-slider" viewBox="0 0 48 48"><rect x="3" y="16" width="42" height="16" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="30" cy="24" r="10" fill="currentColor"/><path d="M9 24h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
@@ -60,20 +62,25 @@
       </div>
       <div class="menu-icons">
         <button class="btn square sound-toggle" data-action="sound" aria-label="Sound on or off" title="Sound (M)"><svg class="i snd-on"><use href="#i-sound"/></svg><svg class="i snd-off"><use href="#i-mute"/></svg></button>
+        <button class="btn square" data-action="board" aria-label="Leaderboard" title="Leaderboard"><svg class="i"><use href="#i-trophy"/></svg></button>
         <button class="btn square" data-action="howto" aria-label="How to play" title="How to play"><svg class="i"><use href="#i-help"/></svg></button>
         <button class="btn square" data-action="settings" aria-label="Settings" title="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
       </div>
     </div>
     <div class="logo"><svg class="mark"><use href="#i-parcel"/></svg><span>Delivery</span><strong>Rush<em>3D</em></strong></div>
     <aside class="daily-card card">
-      <div class="row between"><h3>Daily challenges</h3><span class="streak">🔥 <b data-bind="streak">Day 1</b></span></div>
+      <div class="row between"><h3>Daily rewards</h3><span class="streak">🔥 <b data-bind="streak">Day 1</b></span></div>
+      <div class="daily-days" data-bind="days"></div>
+      <div class="row between daily-sub"><h4>Today's missions</h4><b data-bind="challenge-count">0/3</b></div>
       <ul class="challenges" data-bind="challenges"></ul>
-      <p class="hint">Tomorrow's login bonus: <b data-bind="tomorrow">$150</b></p>
-      <button class="btn primary daily-open" data-action="daily"><span>🎁</span>Daily rewards</button>
+      <p class="hint daily-tomorrow">Come back tomorrow for <b data-bind="tomorrow">$150</b></p>
     </aside>
     <div class="menu-bottom">
       <nav class="menu-buttons">
-        <button class="btn primary huge" data-action="start"><svg class="i"><use href="#i-play"/></svg>Play</button>
+        <div class="play-row">
+          <button class="btn primary huge" data-action="start"><svg class="i"><use href="#i-play"/></svg>Play</button>
+          <button class="btn blue online-btn" data-action="online"><svg class="i"><use href="#i-globe"/></svg>Online</button>
+        </div>
         <div class="row">
           <button class="btn blue" data-action="freeroam"><svg class="i"><use href="#i-wheel"/></svg>Free drive</button>
           <button class="btn red split-btn" data-action="versus" title="Two players on one keyboard"><svg class="i"><use href="#i-two"/></svg>2 Players</button>
@@ -81,7 +88,6 @@
         </div>
       </nav>
       <ul class="records">
-        <li class="daily-pill"><button class="link-pill" data-action="daily"><span class="flame">🔥</span><b data-bind="streak">Day 1</b> · <b data-bind="challenge-count">0/3</b> daily</button></li>
         <li>Best shift <b data-bind="best">$0</b></li>
         <li><svg class="i"><use href="#i-box"/></svg><b data-bind="totaldeliveries">0</b> delivered</li>
         <li><svg class="i gold"><use href="#i-star"/></svg><b data-bind="startotal">0/25</b></li>
@@ -168,6 +174,19 @@
     <div id="vs-countdown"></div>
   </section>
 
+  <!-- Online race HUD -->
+  <section id="online-hud">
+    <div class="vs-top"><span class="vs-tag" id="on-you">You</span><b id="on-money">$0</b><small id="on-count">0 delivered</small></div>
+    <div class="vs-target" id="on-target"></div>
+    <ol id="on-board" class="on-board"></ol>
+    <div class="vs-map"><canvas id="on-map"></canvas></div>
+    <button class="btn square on-menu-btn" data-action="on-menu" aria-label="Race menu"><svg class="i"><use href="#i-pause"/></svg></button>
+    <div class="vs-speed"><div><b id="on-speed">0</b><small>km/h</small></div><div class="bar"><i id="on-nitro"></i></div></div>
+    <div class="on-timer" id="on-timer"><svg class="i"><use href="#i-clock"/></svg><b id="on-time">3:00</b></div>
+    <div class="vs-pop" id="on-pop"></div>
+    <div id="on-countdown"></div>
+  </section>
+
   <!-- Touch controls -->
   <div id="touch">
     <div class="touch-left">
@@ -229,6 +248,7 @@
         <div class="row between"><span>Level <b data-bind="level">1</b></span><span class="hint" data-bind="xptext"></span></div>
         <div class="bar"><i data-bind="xpbar"></i></div>
         <p id="r-unlock" class="hint"></p>
+        <button id="r-rank" class="link r-rank" data-action="board" hidden></button>
         <button id="r-daily" class="link r-daily" data-action="daily"></button>
       </div>
       <div class="r-actions">
@@ -254,6 +274,76 @@
         <button class="btn primary" data-action="vs-again"><svg class="i"><use href="#i-redo"/></svg>Rematch</button>
         <button class="btn" data-action="menu"><svg class="i"><use href="#i-home"/></svg>Menu</button>
       </div>
+    </div>
+  </section>
+
+  <!-- Online lobby -->
+  <section id="online" class="screen modal">
+    <div class="card dialog wide">
+      <h2>Online race</h2>
+      <p class="hint on-intro">Race up to 3 friends for the same parcels. Most money after 3 minutes wins.</p>
+      <div class="row between on-name-row"><span>You are <b id="on-name"></b></span><button class="link" data-action="on-shuffle">New name</button></div>
+      <div id="on-start-view" class="on-view">
+        <button class="btn primary" data-action="on-create"><svg class="i"><use href="#i-globe"/></svg>Create a room</button>
+        <div class="on-join"><input id="on-code-input" maxlength="5" placeholder="Room code" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn blue" data-action="on-join">Join</button></div>
+      </div>
+      <div id="on-room-view" class="on-view" hidden>
+        <div class="on-code-box"><div><small>Room code</small><b id="on-code">-----</b></div><button class="btn" data-action="on-copy">Copy invite</button></div>
+        <ul id="on-players" class="on-players"></ul>
+        <p id="on-hint" class="hint"></p>
+        <button id="on-begin" class="btn primary" data-action="on-begin"><svg class="i"><use href="#i-play"/></svg>Start race</button>
+        <p id="on-wait" class="hint">Waiting for the host to start…</p>
+      </div>
+      <p id="on-status" class="on-status"></p>
+      <button class="link" data-action="on-leave">Back to menu</button>
+    </div>
+  </section>
+
+  <!-- Online: in-race menu -->
+  <section id="online-menu" class="screen modal">
+    <div class="card dialog">
+      <h2>Race menu</h2>
+      <p>The race keeps going for everyone while this is open.</p>
+      <button class="btn primary" data-action="close-modal"><svg class="i"><use href="#i-play"/></svg>Back to the race</button>
+      <button class="btn" data-action="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+      <button class="btn red" data-action="on-leave"><svg class="i"><use href="#i-exit"/></svg>Leave race</button>
+    </div>
+  </section>
+
+  <!-- Online results -->
+  <section id="online-results" class="screen modal">
+    <div class="card dialog wide">
+      <h2 id="on-winner">You win!</h2>
+      <ol id="on-ranking" class="on-ranking"></ol>
+      <button id="on-again" class="btn primary" data-action="on-again"><svg class="i"><use href="#i-redo"/></svg>Race again</button>
+      <p id="on-again-wait" class="hint">Waiting for the host to start another race…</p>
+      <button class="btn" data-action="on-leave"><svg class="i"><use href="#i-home"/></svg>Leave room</button>
+    </div>
+  </section>
+
+  <!-- Leaderboard -->
+  <section id="board" class="screen modal">
+    <div class="card dialog wide">
+      <h2><svg class="i gold"><use href="#i-trophy"/></svg> Leaderboard</h2>
+      <div class="board-tabs">
+        <button class="tab" data-action="board-tab" data-id="city">City couriers</button>
+        <button class="tab" data-action="board-tab" data-id="online">Online</button>
+      </div>
+      <div id="board-city" class="board-view">
+        <p class="hint">Your best shifts against the city's top couriers. Climb to #1!</p>
+        <ol id="board-list" class="board-list scroll"></ol>
+      </div>
+      <div id="board-online" class="board-view" hidden>
+        <dl class="r-grid board-stats">
+          <div><dt>Races</dt><dd id="board-races">0</dd></div>
+          <div><dt>Wins</dt><dd id="board-wins">0</dd></div>
+          <div><dt>Win rate</dt><dd id="board-rate">–</dd></div>
+          <div><dt>Best race</dt><dd id="board-obest">$0</dd></div>
+        </dl>
+        <p class="hint">Race friends in an online room to add to your record.</p>
+        <button class="btn blue" data-action="online"><svg class="i"><use href="#i-globe"/></svg>Play online</button>
+      </div>
+      <button class="btn primary" data-action="close-modal">Close</button>
     </div>
   </section>
 
@@ -324,11 +414,11 @@
     <div class="card dialog wide">
       <h2>Daily rewards</h2>
       <div id="daily-bonus" class="daily-bonus" hidden></div>
-      <div id="daily-days" class="daily-days"></div>
+      <div class="daily-days" data-bind="days"></div>
       <h3>Today's challenges</h3>
       <ul class="challenges" data-bind="challenges"></ul>
       <p class="hint">Come back tomorrow for <b data-bind="tomorrow">$150</b>. Miss a day and the streak starts again.</p>
-      <button class="btn primary" data-action="close-modal">Let's drive</button>
+      <button id="daily-go" class="btn primary" data-action="close-modal">Let's drive</button>
     </div>
   </section>
 

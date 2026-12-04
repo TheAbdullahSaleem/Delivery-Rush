@@ -22,7 +22,7 @@ Upload the contents of `build/`, so that `index.html` is at the top level.
 - **Progress save:** turn this **on**. The game saves through the SDK Data module, which is disabled otherwise.
 - **Orientation:** landscape and portrait
 - **Mobile support:** yes (touch controls). See the note below before ticking it.
-- **Multiplayer:** local only: 2-player split screen on one computer (no online play)
+- **Multiplayer:** yes. Online rooms for 2-4 players (create a room, friends join with a 5-letter code or a CrazyGames invite link) and 2-player split screen on one computer. Online is peer-to-peer (WebRTC/PeerJS); no chat, and player names come from a fixed word list.
 - **Category:** Driving
 - **Suggested tags:** driving, car, delivery, 3D, low poly, arcade, 2 player
 
@@ -38,7 +38,7 @@ Grab parcels, race across a low-poly island city and drop them off before the cl
 
 You're the newest courier on the island. Pick up parcels from shops, offices and parks, follow the arrow and the mini-map, and get them to the door before time runs out. Deliver back to back to build a combo worth up to 2.5× pay. Express orders pay more if you're quick, fragile ones pay more if you don't crash, and golden parcels pay big if you can grab them in time.
 
-Come back every day for a growing login bonus and three fresh daily challenges. Spend your earnings on six vehicles, from a nimble scooter to a three-parcel truck, upgrade engines, handling, suspension, nitro and cargo space, and pick your paint. Launch off ramps in the parks and plaza, find all 25 hidden stars, take a relaxed free drive with no timer, or challenge a friend to a split-screen race on the same keyboard. Shifts run through day, sunset and night.
+Come back every day for a growing login bonus and three fresh daily challenges, and climb the city leaderboard past ten rival couriers. Spend your earnings on six vehicles, from a nimble scooter to a three-parcel truck, upgrade engines, handling, suspension, nitro and cargo space, and pick your paint. Launch off ramps in the parks and plaza, find all 25 hidden stars, take a relaxed free drive with no timer, or race up to three friends online in your own room, or split-screen on the same keyboard. Shifts run through day, sunset and night.
 
 ## Controls
 
@@ -52,6 +52,8 @@ Come back every day for a growing login bonus and three fresh daily challenges. 
 - R: back to the road
 - P or Esc: pause
 - M: mute
+
+**Online:** tap Online, then Create a room and share the code, or type a friend's code and tap Join. The host starts the race.
 
 **2 Players (split screen):** Player 1 uses W / A / S / D, Space to drift and Left Shift for nitro. Player 2 uses the arrow keys, Enter to drift and Right Shift for nitro. Game controllers also work.
 
@@ -74,3 +76,7 @@ npm run package       # build/ and the zip
 npm run test:portal   # SDK events and every CrazyGames iframe size
 npm run media         # covers and videos (takes several minutes)
 ```
+
+## Leaderboard (CrazyGames)
+
+The game submits each finished shift's earnings with `SDK.user.submitScore` (AES-GCM encrypted). It is off until the encryption key from the Developer Portal's *Leaderboard* tab is pasted into `LEADERBOARD_KEY` in `src/platform.js` and the zip is rebuilt with `npm run package`. Suggested setup: higher is better, minimum 0, maximum 100000.

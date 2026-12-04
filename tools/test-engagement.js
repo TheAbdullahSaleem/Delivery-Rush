@@ -54,10 +54,19 @@ const veteran = (extra = {}) => ({
   money: 300, xp: 500, stats: { deliveries: 12, shifts: 3 }, ...extra,
 });
 
-// ---- A brand-new player is driving within seconds --------------------------------
+// ---- A brand-new player collects the day-one bonus and is driving within seconds ----
 {
   const { page, context, g } = await open();
-  check(await g('__game.mode') === 'playing', 'new player lands straight in a shift, no menu');
+  check(await g('document.getElementById("daily").classList.contains("show")'), 'first visit opens the daily rewards');
+  check(await g('document.getElementById("daily-go").textContent') === 'Collect $100 & drive', 'with a Collect & drive button',
+    await g('document.getElementById("daily-go").textContent'));
+  check(await g('__game.save.data.money') === 0, 'nothing paid until it is collected');
+  await sleep(300);
+  await page.screenshot({ path: join(shots, 'first-visit-daily.png') });
+  await page.click('#daily-go');
+  await sleep(200);
+  check(await g('__game.save.data.money') === 100, 'collecting pays the day-one $100');
+  check(await g('__game.mode') === 'playing', 'and drops the new player straight into a shift');
   check(await g('__game.missions.state.timeLeft') >= 115, 'first shift has extra time', String(await g('__game.missions.state.timeLeft')));
   const first = await g('(() => { const s = __game.missions.state, p = __game.player; return Math.min(...s.jobs.map((j) => Math.abs(j.pickup.x - p.x) + Math.abs(j.pickup.z - p.z))); })()');
   check(first < 80, 'first parcel is close by', `${Math.round(first)} m`);
@@ -65,7 +74,7 @@ const veteran = (extra = {}) => ({
   await g('__game.advance(3.3)');
   await sleep(300);
   await page.screenshot({ path: join(shots, 'first-visit.png') });
-  check(!(await g('document.getElementById("daily").classList.contains("show")')), 'no daily popup on the very first visit');
+  check(!(await g('document.getElementById("daily").classList.contains("show")')), 'the daily window is gone while driving');
   await context.close();
 }
 {
@@ -84,17 +93,20 @@ const veteran = (extra = {}) => ({
   const { page, context, g } = await open({ save: veteran({ daily: { day: today - 1, streak: 2 } }) });
   check(await g('document.getElementById("daily").classList.contains("show")'), 'coming back the next day shows the daily bonus');
   check(await g('__game.save.data.daily.streak') === 3, 'the streak grows', String(await g('__game.save.data.daily.streak')));
-  check(await g('__game.save.data.money') === 500, 'day 3 pays $200', `$${await g('__game.save.data.money')}`);
-  check((await g('document.getElementById("daily-bonus").textContent')).includes('$200'), 'the window shows what was paid');
+  check((await g('document.getElementById("daily-bonus").textContent')).includes('$200'), 'the window shows the day 3 bonus');
+  check(await g('document.getElementById("daily-go").textContent') === 'Collect $200', 'returning players get a Collect button');
   await sleep(400);
   await page.screenshot({ path: join(shots, 'daily-bonus.png') });
-  await page.keyboard.press('Escape');
+  await page.click('#daily-go');
+  check(await g('__game.save.data.money') === 500, 'day 3 pays $200', `$${await g('__game.save.data.money')}`);
   check(!(await g('document.getElementById("daily").classList.contains("show")')), 'it closes');
+  check(await g('__game.mode') === 'menu', 'and they stay on the menu');
   await context.close();
 }
 {
-  const { context, g } = await open({ save: veteran({ daily: { day: today - 5, streak: 6 } }) });
-  check(await g('__game.save.data.daily.streak') === 1 && await g('__game.save.data.money') === 400, 'missing days restarts the streak at day 1 ($100)');
+  const { page, context, g } = await open({ save: veteran({ daily: { day: today - 5, streak: 6 } }) });
+  await page.keyboard.press('Escape');
+  check(await g('__game.save.data.daily.streak') === 1 && await g('__game.save.data.money') === 400, 'missing days restarts the streak at day 1 ($100), Escape collects too');
   await context.close();
 }
 {
@@ -201,25 +213,21 @@ const veteran = (extra = {}) => ({
   await context.close();
 }
 
-// ---- The daily window can always be opened -----------------------------------------
-{
-  const { page, context, g } = await open({ save: veteran({ daily: { day: today, streak: 3 } }) });
-  check(await g('getComputedStyle(document.querySelector(".daily-card .daily-open")).display') !== 'none', 'desktop menu has a Daily rewards button');
-  await page.click('.daily-card .daily-open');
-  await sleep(300);
-  check(await g('document.getElementById("daily").classList.contains("show")'), 'it opens the daily window');
-  const status = await g('document.getElementById("daily-bonus").textContent');
-  check(status.includes('Day 3') && status.includes('$250'), 'the window shows the streak and tomorrow\'s bonus', status);
-  check(await g('document.querySelectorAll("#daily .daily-days i.got").length') === 3, 'days so far are ticked off');
-  await page.screenshot({ path: join(shots, 'daily-opened.png') });
-  await context.close();
-}
-for (const [w, h] of [[390, 844], [844, 390]]) {
-  const { page, context, g } = await open({ width: w, height: h, touch: true, save: veteran({ daily: { day: today, streak: 2 } }) });
-  check(await g('getComputedStyle(document.querySelector(".daily-pill")).display') !== 'none', `phone ${w}x${h} shows the daily button`);
-  await page.tap('.daily-pill button');
-  await sleep(300);
-  check(await g('document.getElementById("daily").classList.contains("show")'), `phone ${w}x${h}: tapping it opens the window`);
+// ---- Daily rewards and missions are listed on the home screen ----------------------
+for (const [w, h, touch] of [[1366, 768, false], [1024, 768, true], [390, 844, true], [844, 390, true], [568, 320, true]]) {
+  const { page, context, g } = await open({ width: w, height: h, touch, save: veteran({ daily: { day: today, streak: 3 } }) });
+  const card = await g(`(() => {
+    const c = document.querySelector('.daily-card');
+    const r = c.getBoundingClientRect();
+    return {
+      shown: getComputedStyle(c).display !== 'none' && r.width > 0 && r.bottom <= innerHeight && r.right <= innerWidth,
+      days: c.querySelectorAll('.daily-days i').length, got: c.querySelectorAll('.daily-days i.got').length,
+      missions: c.querySelectorAll('.challenges li').length, buttons: c.querySelectorAll('button').length,
+    };
+  })()`);
+  check(card.shown && card.days === 7 && card.got === 3 && card.missions === 3 && card.buttons === 0,
+    `home ${w}x${h} lists 7 daily rewards and 3 missions, no buttons`, JSON.stringify(card));
+  if (w === 390) await page.screenshot({ path: join(shots, 'home-390x844.png') });
   await context.close();
 }
 {
@@ -237,34 +245,19 @@ for (const [w, h] of [[390, 844], [844, 390]]) {
   await context.close();
 }
 {
-  // A brand-new player drives first, then gets the day-one bonus at the menu
+  // The day-one bonus is paid once: not again at the menu after the first shift
   const { page, context, g } = await open();
-  check(await g('__game.mode === "playing" && !document.getElementById("daily").classList.contains("show")'), 'first visit: driving, no popup');
+  await page.click('#daily-go');
+  await g('__game.advance(3.3)');
+  await page.keyboard.press('Escape');
+  await sleep(300);
+  await page.click('#pause [data-action="end"]');
+  await sleep(400);
   const before = await g('__game.save.data.money');
-  await g('__game.advance(3.3)');
-  await page.keyboard.press('Escape');
-  await sleep(300);
-  await page.click('#pause [data-action="end"]');
-  await sleep(400);
   await page.click('#results [data-action="menu"]');
   await sleep(400);
-  check(await g('document.getElementById("daily").classList.contains("show")'), 'after the first shift the menu shows the daily rewards');
-  const paid = (await g('__game.save.data.money')) - before;
-  check(paid === 100, 'with the day-one bonus paid', `+$${paid}`);
-  check((await g('document.getElementById("daily-bonus").textContent')).includes('$150'), 'and tomorrow\'s bonus promised');
-  await page.screenshot({ path: join(shots, 'day-one-bonus.png') });
-  await page.keyboard.press('Escape');
-  await sleep(300);
-  await page.click('#menu [data-action="start"]');
-  await sleep(300);
-  await g('__game.advance(3.3)');
-  await page.keyboard.press('Escape');
-  await sleep(300);
-  await page.click('#pause [data-action="end"]');
-  await sleep(400);
-  await page.click('#results [data-action="menu"]');
-  await sleep(400);
-  check(!(await g('document.getElementById("daily").classList.contains("show")')), 'the day-one bonus is paid only once');
+  check(!(await g('document.getElementById("daily").classList.contains("show")')), 'no second daily popup after the first shift');
+  check(await g('__game.save.data.money') === before, 'the day-one bonus is paid only once');
   await context.close();
 }
 

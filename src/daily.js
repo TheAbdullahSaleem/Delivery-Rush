@@ -56,6 +56,9 @@ export function createDaily(save, { allStarsFound = () => false } = {}) {
     get streak() {
       return data().streak;
     },
+    bonusFor,
+    /** False while today's bonus waits to be collected. */
+    collected: true,
     /** What tomorrow's visit will pay if the streak holds. */
     get tomorrow() {
       return bonusFor(data().streak + 1);
@@ -71,10 +74,9 @@ export function createDaily(save, { allStarsFound = () => false } = {}) {
       if (d.day === today) return null;
       d.streak = d.day === today - 1 ? d.streak + 1 : 1;
       d.day = today;
-      // A brand-new player drives first; their day-one bonus waits for the menu
-      if (firstVisit) d.deferred = welcome;
       save.write();
-      if (firstVisit) return null;
+      // Test pages open quietly; real players always get the window, even on day one
+      if (firstVisit && !welcome) return null;
       return { amount: bonusFor(d.streak), streak: d.streak, tomorrow: bonusFor(d.streak + 1) };
     },
 

@@ -17,9 +17,12 @@
     "test:touch": "npm run build && node tools/test-touch.js",
     "test:split": "npm run build && node tools/test-split.js",
     "test:ramps": "npm run build && node tools/test-ramps.js",
-    "test:engagement": "npm run build && node tools/test-engagement.js"
+    "test:engagement": "npm run build && node tools/test-engagement.js",
+    "test:online": "node tools/test-online.js",
+    "test:board": "node tools/test-board.js"
   },
   "dependencies": {
+    "peerjs": "^1.5.5",
     "three": "^0.162.0"
   },
   "devDependencies": {

@@ -41,10 +41,15 @@ On a phone or tablet, the first Play asks how to steer (slider, steering wheel o
 - Near misses and drifting refill nitro.
 - Jump ramps in the parks and the central plaza: big air pays a small bonus and tops up nitro.
 - New players start driving immediately in an easier first shift with hints; phones default to auto accelerate.
-- A daily login bonus with a 7-day streak and three daily challenges, shown on the menu and results.
+- A daily login bonus with a 7-day streak and three daily missions, listed right on the home screen. The first time someone opens the game, the daily rewards window greets them; *Collect $100 & drive* pays the bonus and starts their first shift.
+- A leaderboard (trophy button): your five best shifts ranked against ten fictional city couriers, arcade high-score style, with "#7 in the city. Next: beat Lulu Lightfoot" on the results screen; plus your online race record (races, wins, win rate, best race). It is stored with the save; there is no worldwide board, which would need a server.
+- **CrazyGames leaderboard**: every finished shift's earnings are sent with `CrazyGames.SDK.user.submitScore`, encrypted with AES-GCM as their docs require. CrazyGames shows the leaderboard on the game page. To switch it on, enable leaderboards for the game in the Developer Portal, copy the encryption key from its *Leaderboard* tab into `LEADERBOARD_KEY` in `src/platform.js`, and run `npm run package`. With the key empty, nothing is sent.
 - Six vehicles, five upgrade tracks, paint colours and driver levels.
 - 25 hidden stars, a Free Drive mode, and day, sunset and night shifts.
 - **2 Players** (computers): split-screen race on one keyboard or with game controllers. Three minutes, shared parcels, most money wins. Player 1: WASD, Space drift, Left Shift nitro. Player 2: arrow keys, Enter drift, Right Shift nitro.
+- **Online**: one player taps *Create a room* and shares the 5-letter code (or the invite link); up to 3 friends tap *Join* and type it. The host starts a 3-minute race: everyone drives in the same city for the same 5 parcels, and the host's game decides who got each parcel, keeps the clock and the scores. Player names are picked from a built-in word list, so there is no free text chat or naming to moderate.
+
+  Online play is peer-to-peer (WebRTC through [PeerJS](https://peerjs.com/)). The free public PeerJS broker only introduces the players; the game traffic then goes directly between browsers. For a launch you control, run your own `peerjs-server` and put its address in `BROKER` in `src/net.js`. A few strict networks (some offices and mobile carriers) block direct connections; those players would need a TURN server added to the same settings.
 - Progress is saved in the browser, or through the CrazyGames Data module on CrazyGames.
 
 ## Develop
@@ -59,8 +64,10 @@ npm run test:compat  # Chromium, Firefox and WebKit (first: npx playwright insta
 npm run test:audio   # every sound is audible and nothing clips
 npm run test:touch   # wheel, tilt and other touch options on phone and tablet sizes
 npm run test:split   # two-player split screen
+npm run test:online  # online rooms with two real browsers (needs internet)
 npm run test:ramps   # every ramp launches and lands cleanly
 npm run test:engagement  # first-visit start, daily bonus, challenges, garage dot
+npm run test:board   # leaderboard
 npm run package      # CrazyGames upload folder and zip
 npm run media        # cover images and preview videos
 ```
@@ -81,8 +88,11 @@ Edit files in `src/`, not `dist/`. Set `BROWSER_PATH` if the tests cannot find a
 | `src/ui.js`, `src/input.js` | Menus, HUD and controls |
 | `src/audio.js`, `src/save.js` | Synthesised sound and music, saved progress |
 | `src/versus.js` | Two-player split screen |
+| `src/online.js` | Online rooms: lobby, host-refereed race, remote cars |
+| `src/net.js` | Peer-to-peer connections (PeerJS), room codes, heartbeats |
 | `src/ramps.js` | Jump ramps |
 | `src/daily.js` | Daily bonus and challenges |
+| `src/leaderboard.js` | City leaderboard and online record |
 | `src/platform.js` | Optional CrazyGames SDK adapter |
 
 ## Credits

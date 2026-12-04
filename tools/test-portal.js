@@ -59,7 +59,7 @@ async function open({ sdk = true, muteAudio = false, environment = 'crazygames' 
             getItem: (k) => store.get(k) ?? null,
             setItem: (k, v) => { store.set(k, v); log.push('save'); },
           },
-          user: { systemInfo: { device: { type: 'desktop' } } },
+          user: { systemInfo: { device: { type: 'desktop' } }, submitScore: async (entry) => { log.push('submitScore'); window.submitted = entry; } },
         },
       };
     }, muteAudio, environment);
@@ -94,6 +94,18 @@ const click = async (page, selector) => {
   check((await gameplay()).join() === 'gameplayStart,gameplayStop,gameplayStart,gameplayStop', 'no duplicate gameplay events');
   check((await log()).includes('save'), 'progress is saved through the Data module');
   check((await log()).includes('listen'), 'listens for the site mute setting');
+  check(!(await log()).includes('submitScore'), 'no leaderboard key set: no scores sent');
+
+  // CrazyGames leaderboard: scores go out encrypted (AES-GCM) next to the plain value
+  const sent = await page.evaluate(async () => {
+    const key = btoa(String.fromCharCode(...Array.from({ length: 32 }, (_, i) => i * 7 % 256)));
+    const ok = await __game.platform.submitScore(1234, key);
+    const raw = Uint8Array.from(atob(window.submitted.encryptedScore), (c) => c.charCodeAt(0));
+    const k = await crypto.subtle.importKey('raw', Uint8Array.from(atob(key), (c) => c.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12));
+    return { ok, score: window.submitted.score, decrypted: new TextDecoder().decode(plain) };
+  });
+  check(sent.ok && sent.score === 1234 && sent.decrypted === '1234', 'leaderboard score is submitted encrypted', JSON.stringify(sent));
   check(!errors.length, 'no errors with the SDK', errors.join(' | '));
   await context.close();
 }
