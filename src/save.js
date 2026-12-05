@@ -16,7 +16,7 @@ function defaults() {
     paint: Object.fromEntries(VEHICLES.map((v, i) => [v.id, i % PAINTS.length])),
     tokens: [],
     onlineName: '',
-    board: { shifts: [], online: { races: 0, wins: 0, best: 0 } },
+    board: { shifts: [], online: { races: 0, wins: 0, best: 0 }, worldBest: 0 },
     daily: { day: -1, streak: 0, challengeDay: -1, challenges: [], deferred: false },
     stats: { deliveries: 0, shifts: 0, bestEarnings: 0, bestCombo: 0, bestDeliveries: 0, distance: 0 },
     settings: { sfx: 0.8, music: 0.45, quality: 'auto', time: 'auto', camera: 0, shake: true, muted: false,
@@ -71,6 +71,7 @@ function sanitize(raw) {
     d.board.shifts = [{ money: Math.round(d.stats.bestEarnings), deliveries: d.stats.bestDeliveries, vehicle: d.selected, at: 1 }];
   }
   for (const k of ['races', 'wins', 'best']) d.board.online[k] = Math.floor(num(board.online?.[k], 0));
+  d.board.worldBest = Math.floor(num(board.worldBest, 0, 0, 1e6));
   if (['slider', 'wheel', 'tilt'].includes(s.steer)) d.settings.steer = s.steer;
   if (['small', 'normal', 'large'].includes(s.touchSize)) d.settings.touchSize = s.touchSize;
   if (typeof s.autoGas === 'boolean') d.settings.autoGas = s.autoGas;

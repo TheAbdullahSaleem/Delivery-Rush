@@ -59,6 +59,9 @@ try {
     await sleep(300);
     await page.click('#menu [data-action="board"]');
     check(await g('document.getElementById("board").classList.contains("show")'), 'trophy button opens the leaderboard');
+    check(await g(`${shown('board-world')} && document.querySelector("#board [data-id=world]").classList.contains("on")`), 'it opens on the World tab');
+    check(await g('document.querySelectorAll("#board [data-action=board-tab]").length') === 3, 'World, City couriers and Online tabs');
+    await page.click('#board [data-id="city"]');
     check(await g('document.querySelectorAll("#board-list li").length') === 10, 'ten city couriers to beat');
     check(await g('!document.querySelector("#board-list li.you")'), 'no shifts yet, so you are not on it');
     await page.click('#board [data-id="online"]');

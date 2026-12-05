@@ -22,7 +22,7 @@ Upload the contents of `build/`, so that `index.html` is at the top level.
 - **Progress save:** turn this **on**. The game saves through the SDK Data module, which is disabled otherwise.
 - **Orientation:** landscape and portrait
 - **Mobile support:** yes (touch controls). See the note below before ticking it.
-- **Multiplayer:** yes. Online rooms for 2-4 players (create a room, friends join with a 5-letter code or a CrazyGames invite link) and 2-player split screen on one computer. Online is peer-to-peer (WebRTC/PeerJS); no chat, and player names come from a fixed word list.
+- **Multiplayer:** yes. Online rooms for 2-4 players (create a room, friends join with a 5-letter code or a CrazyGames invite link) and 2-player split screen on one computer. Online rooms run on Firebase Realtime Database when it has capacity, otherwise peer-to-peer (WebRTC/PeerJS). Players sign in anonymously; there is no chat, and player names come from a fixed word list. A worldwide leaderboard is also kept in Firebase.
 - **Category:** Driving
 - **Suggested tags:** driving, car, delivery, 3D, low poly, arcade, 2 player
 

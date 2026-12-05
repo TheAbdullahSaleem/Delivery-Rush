@@ -19,9 +19,12 @@
     "test:ramps": "npm run build && node tools/test-ramps.js",
     "test:engagement": "npm run build && node tools/test-engagement.js",
     "test:online": "node tools/test-online.js",
-    "test:board": "node tools/test-board.js"
+    "test:board": "node tools/test-board.js",
+    "test:cloud": "node tools/test-online.js --cloud",
+    "test:direct": "node tools/test-online.js --direct"
   },
   "dependencies": {
+    "firebase": "^11.10.0",
     "peerjs": "^1.5.5",
     "three": "^0.162.0"
   },

@@ -770,7 +770,7 @@ body.touch #online-hud .vs-speed { bottom: auto; top: 148px; }
 #board { z-index: 30; }
 #board h2 { display: flex; align-items: center; justify-content: center; gap: 8px; }
 #board h2 .i { font-size: 0.9em; color: var(--yellow); }
-.board-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.board-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
 .board-tabs .tab { min-height: 40px; }
 .board-tabs .tab.on { border-color: var(--yellow); }
 .board-view { display: flex; flex-direction: column; gap: 9px; min-height: 0; }

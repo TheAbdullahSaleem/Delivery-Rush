@@ -249,7 +249,7 @@
         <div class="row between"><span>Level <b data-bind="level">1</b></span><span class="hint" data-bind="xptext"></span></div>
         <div class="bar"><i data-bind="xpbar"></i></div>
         <p id="r-unlock" class="hint"></p>
-        <button id="r-rank" class="link r-rank" data-action="board" hidden></button>
+        <button id="r-rank" class="link r-rank" data-action="board" data-id="city" hidden></button>
         <button id="r-daily" class="link r-daily" data-action="daily"></button>
       </div>
       <div class="r-actions">
@@ -289,7 +289,7 @@
         <div class="on-join"><input id="on-code-input" maxlength="5" placeholder="Room code" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn blue" data-action="on-join">Join</button></div>
       </div>
       <div id="on-room-view" class="on-view" hidden>
-        <div class="on-code-box"><div><small>Room code</small><b id="on-code">-----</b></div><button class="btn" data-action="on-copy">Copy invite</button></div>
+        <div class="on-code-box"><div><small>Room code · <span id="on-mode"></span></small><b id="on-code">-----</b></div><button class="btn" data-action="on-copy">Copy invite</button></div>
         <ul id="on-players" class="on-players"></ul>
         <p id="on-hint" class="hint"></p>
         <button id="on-begin" class="btn primary" data-action="on-begin"><svg class="i"><use href="#i-play"/></svg>Start race</button>
@@ -327,8 +327,13 @@
     <div class="card dialog wide">
       <h2><svg class="i gold"><use href="#i-trophy"/></svg> Leaderboard</h2>
       <div class="board-tabs">
+        <button class="tab" data-action="board-tab" data-id="world">World</button>
         <button class="tab" data-action="board-tab" data-id="city">City couriers</button>
         <button class="tab" data-action="board-tab" data-id="online">Online</button>
+      </div>
+      <div id="board-world" class="board-view" hidden>
+        <p class="hint" id="board-world-hint">Best shifts from players everywhere.</p>
+        <ol id="board-world-list" class="board-list scroll"></ol>
       </div>
       <div id="board-city" class="board-view">
         <p class="hint">Your best shifts against the city's top couriers. Climb to #1!</p>

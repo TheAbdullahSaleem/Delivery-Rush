@@ -10,6 +10,7 @@ import { createMinimap, findRoute } from './minimap.js';
 import { createMarkerFactory } from './missions.js';
 import { createSkidMarks } from './effects.js';
 import { createNet, cleanCode } from './net.js';
+import { cloud, createCloudNet } from './cloud.js';
 import { clamp, clock, damp, money, wrapAngle } from './util.js';
 
 const MAX_PLAYERS = 4;
@@ -44,7 +45,11 @@ export function createOnline({
   scene, city, renderer, traffic, props, particles, environment, audio, input, save, player,
   onRaceStart, onRaceEnd, onClosed, onResult = () => {},
 }) {
-  const net = createNet(receive);
+  // Two ways to carry a room: Firebase (works on every network) while it has
+  // capacity, otherwise player-hosted (the host's game is the server).
+  const direct = createNet((m) => net === direct && receive(m));
+  const server = createCloudNet((m) => net === server && receive(m));
+  let net = direct;
   const makeMarker = createMarkerFactory(scene);
   const pickupMarkers = Array.from({ length: JOB_COUNT }, makeMarker);
   const dropMarker = makeMarker();
@@ -70,6 +75,9 @@ export function createOnline({
   let crashCooldown = 0;
   let joinTicket = 0;
   let seq = 0; // numbers my position updates so stale ones are ignored
+  // A guest's pickup or delivery shows at once; the host confirms it moments later
+  let guess = null; // { kind: 'take' | 'drop', job, x, z, until, resend }
+  const GUESS_MS = 3000;
   let pending = 0; // guest waiting for the host to confirm a pickup or drop
   let route = null;
   let routeTimer = 0;
@@ -134,6 +142,7 @@ export function createOnline({
     $('on-name').textContent = save.data.onlineName;
     if (!inRoom) return;
     $('on-code').textContent = net.code;
+    $('on-mode').textContent = net.kind === 'cloud' ? 'Online server' : 'Player-hosted';
     $('on-players').innerHTML = [...players.values()].sort((a, b) => a.slot - b.slot).map((p) => `
       <li><i style="background:${CSS[p.slot]}"></i>${escape(p.name)}${p.id === me ? ' <small>(you)</small>' : ''}${p.id === 'host' ? ' <small>host</small>' : ''}</li>`).join('')
       + Array.from({ length: MAX_PLAYERS - players.size }, () => '<li class="empty"><i></i>Waiting for a player…</li>').join('');
@@ -280,6 +289,54 @@ export function createOnline({
     renderLobby();
   }
 
+  function pickupFeedback(job) {
+    audio.pickup();
+    particles.burst(player.x, 2, player.z, [PICKUP_COLOR, 0xffffff], 24, 0.6);
+    popup('Picked up', `Take it to ${addresses[job.d].name}`);
+  }
+  function deliverFeedback(job, pay) {
+    const mine = myself();
+    audio.deliver(1);
+    const drop = addresses[job.d];
+    particles.burst(drop.x, 1.5, drop.z, [COLORS[mine?.slot ?? 0], 0xffc93c, 0xffffff], 70);
+    popup(`+${money(pay)}`, 'Delivered!', false);
+  }
+
+  /** Guest: act on a pickup or delivery straight away and tell the host. */
+  function guessAction(kind, job) {
+    const mine = myself();
+    guess = { kind, job, x: player.x, z: player.z, until: now() + GUESS_MS, resend: now() + 900 };
+    if (kind === 'take') {
+      mine.carried = job;
+      jobs = jobs.filter((j) => j.id !== job.id);
+      pickupFeedback(job);
+      net.send({ t: 'take', job: job.id, x: guess.x, z: guess.z });
+    } else {
+      mine.carried = null;
+      deliverFeedback(job, job.pay);
+      net.send({ t: 'drop', x: guess.x, z: guess.z });
+    }
+    player.setParcels(mine.carried ? 1 : 0);
+    syncMarkers();
+  }
+
+  /**
+   * Called with the host's latest view of me: drop the guess once the host
+   * agrees (or time is up), otherwise keep showing it.
+   */
+  function holdGuess(mine) {
+    if (!guess || !mine) return;
+    const confirmed = guess.kind === 'take' ? mine.carried?.id === guess.job.id : mine.carried?.id !== guess.job.id;
+    if (confirmed || now() > guess.until) {
+      guess = null;
+      return;
+    }
+    if (guess.kind === 'take') {
+      mine.carried = guess.job;
+      jobs = jobs.filter((j) => j.id !== guess.job.id);
+    } else mine.carried = null;
+  }
+
   function applyState({ jobs: list, players: scores, left, event }) {
     jobs = list;
     timeLeft = left;
@@ -287,6 +344,14 @@ export function createOnline({
       const p = players.get(s.id);
       if (p) Object.assign(p, { money: s.money, deliveries: s.deliveries, carried: s.carried });
     }
+    // Someone else got the parcel I was reaching for: the host decides
+    if (guess?.kind === 'take' && event?.kind === 'take' && event.id !== me && event.job.id === guess.job.id) {
+      guess = null;
+      const who = players.get(event.id);
+      popup(`${who?.name ?? 'Someone'} got there first!`, '');
+    }
+    const guessed = guess && event?.id === me && event.job?.id === guess.job.id && event.kind === guess.kind;
+    holdGuess(myself());
     const mine = myself();
     if (mine) player.setParcels(mine.carried ? 1 : 0);
     syncMarkers();
@@ -295,17 +360,12 @@ export function createOnline({
     if (event.kind === 'take') {
       if (event.id === me) {
         pending = 0;
-        audio.pickup();
-        particles.burst(player.x, 2, player.z, [PICKUP_COLOR, 0xffffff], 24, 0.6);
-        popup('Picked up', `Take it to ${addresses[event.job.d].name}`);
+        if (!guessed) pickupFeedback(event.job);
       } else if (who) popup(`${who.name} grabbed a parcel`, '');
     } else if (event.kind === 'drop') {
       if (event.id === me) {
         pending = 0;
-        audio.deliver(1);
-        const drop = addresses[event.job.d];
-        particles.burst(drop.x, 1.5, drop.z, [COLORS[who.slot], 0xffc93c, 0xffffff], 70);
-        popup(`+${money(event.pay)}`, 'Delivered!', false);
+        if (!guessed) deliverFeedback(event.job, event.pay);
       } else if (who) popup(`${who.name} delivered`, `+${money(event.pay)}`);
     } else if (event.kind === 'left') popup(`${event.name} left the race`, '');
   }
@@ -333,6 +393,7 @@ export function createOnline({
     countdownShown = 0;
     accumulator = 0;
     pending = 0;
+    guess = null;
     shown.clear();
     const v = VEHICLES.find((x) => x.id === vehicleId);
     const mine = myself();
@@ -473,7 +534,7 @@ export function createOnline({
         if (net.isHost) hostDrop(message.from, message);
         break;
       case 'pos':
-        if (net.isHost && message.from !== 'host') track(players.get(message.from), message, net.oneWay(message.from));
+        if (net.isHost && message.from !== 'host') track(players.get(message.from), message, (message.a || 0) + net.oneWay(message.from));
         else if (!net.isHost) {
           const delay = net.oneWay();
           for (const item of message.list) {
@@ -507,7 +568,8 @@ export function createOnline({
   }
 
   function leave() {
-    net.leave();
+    direct.leave();
+    server.leave();
     phase = 'idle';
     jobs = [];
     syncMarkers();
@@ -551,6 +613,10 @@ export function createOnline({
     get isHost() {
       return net.isHost;
     },
+    /** 'cloud' (Firebase) or 'direct' (player-hosted). */
+    get transport() {
+      return net.kind || 'direct';
+    },
     get state() {
       return { me, phase, jobs, timeLeft, players: [...players.values()].map(({ model, ...rest }) => rest) };
     },
@@ -574,10 +640,21 @@ export function createOnline({
     },
 
     async create() {
-      joinTicket++; // any join still in flight no longer matters
+      const ticket = ++joinTicket; // any join still in flight no longer matters
       setStatus('Creating a room…');
       try {
-        await net.hostRoom();
+        leave();
+        // Firebase when it has capacity; player-hosted if it is busy or unreachable
+        const forced = window.__roomMode;
+        const useServer = forced ? forced === 'cloud' : await cloud.hasRoom();
+        if (ticket !== joinTicket) return null;
+        net = useServer ? server : direct;
+        await net.hostRoom().catch((error) => {
+          if (net !== server || forced) throw error;
+          net = direct;
+          return direct.hostRoom();
+        });
+        if (ticket !== joinTicket) return null;
         me = 'host';
         phase = 'lobby';
         clearPlayers();
@@ -601,6 +678,11 @@ export function createOnline({
       setStatus('Joining…');
       const ticket = ++joinTicket;
       try {
+        leave();
+        // The same code works for both kinds of room: look on Firebase first
+        const onServer = await cloud.roomExists(clean);
+        if (ticket !== joinTicket) return false;
+        net = onServer ? server : direct;
         // A lost handshake message just stalls; one quiet retry fixes most of those
         await net.joinRoom(clean).catch((error) => {
           if (error.kind !== 'timeout' || ticket !== joinTicket) throw error;
@@ -676,10 +758,18 @@ export function createOnline({
       player.updateVisuals(dt, controls.steer);
       const skid = effects(controls, dt);
 
-      // Pickups and drop-offs: ask the host (the host asks itself)
+      // Pickups and drop-offs: the host decides; guests see theirs at once
       const mine = myself();
       pending -= dt;
-      if (phase === 'race' && mine && pending <= 0) {
+      if (guess && now() > guess.until) guess = null; // the host's next update shows what really happened
+      if (guess && now() > guess.resend && phase === 'race') {
+        // Not confirmed yet: ask again from where it happened
+        guess.resend = now() + 900;
+        net.send(guess.kind === 'take'
+          ? { t: 'take', job: guess.job.id, x: guess.x, z: guess.z }
+          : { t: 'drop', x: guess.x, z: guess.z });
+      }
+      if (phase === 'race' && mine && pending <= 0 && !guess) {
         if (!mine.carried) {
           const job = jobs.find((j) => Math.hypot(addresses[j.p].x - player.x, addresses[j.p].z - player.z) < REACH);
           if (job) {
@@ -687,7 +777,7 @@ export function createOnline({
             if (net.isHost) {
               Object.assign(mine, { x: player.x, z: player.z });
               hostTake(me, job.id);
-            } else net.send({ t: 'take', job: job.id, x: player.x, z: player.z });
+            } else guessAction('take', job);
           }
         } else {
           const drop = addresses[mine.carried.d];
@@ -696,7 +786,7 @@ export function createOnline({
             if (net.isHost) {
               Object.assign(mine, { x: player.x, z: player.z });
               hostDrop(me);
-            } else net.send({ t: 'drop', x: player.x, z: player.z });
+            } else guessAction('drop', mine.carried);
           }
         }
       }
@@ -704,7 +794,7 @@ export function createOnline({
       // Share my position; the host shares everyone's
       sendTimer -= dt;
       if (sendTimer <= 0) {
-        sendTimer = SEND_EVERY;
+        sendTimer = net.sendEvery || SEND_EVERY;
         const pos = {
           x: +player.x.toFixed(2), z: +player.z.toFixed(2), h: +player.heading.toFixed(3), y: +player.y.toFixed(2),
           vx: +player.vx.toFixed(2), vz: +player.vz.toFixed(2), s: ++seq,

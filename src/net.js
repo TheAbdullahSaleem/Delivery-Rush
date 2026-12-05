@@ -127,6 +127,7 @@ export function createNet(onMessage) {
   });
 
   return {
+    kind: 'direct',
     get isHost() {
       return host;
     },

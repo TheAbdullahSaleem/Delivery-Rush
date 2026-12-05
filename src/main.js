@@ -18,8 +18,9 @@ import { createParticles, createSkidMarks } from './effects.js';
 import { createCameraRig } from './camera.js';
 import { createGuide } from './guide.js';
 import { createVersus } from './versus.js';
-import { createOnline } from './online.js';
+import { createOnline, randomName } from './online.js';
 import { createLeaderboard } from './leaderboard.js';
+import { cloud } from './cloud.js';
 import { buildRamps } from './ramps.js';
 import { createDaily } from './daily.js';
 import { platform } from './platform.js';
@@ -76,7 +77,14 @@ async function boot() {
   const rig = createCameraRig(city.colliders);
   const minimap = createMinimap(document.getElementById('minimap'), city);
   const missions = createMissions(scene, city, onMissionEvent);
-  const board = createLeaderboard(save, (id) => VEHICLES.find((v) => v.id === id)?.name ?? '');
+  const board = createLeaderboard(save, (id) => VEHICLES.find((v) => v.id === id)?.name ?? '', () => {
+    // The same word-list name players use online: nothing to moderate
+    if (!save.data.onlineName) {
+      save.data.onlineName = randomName();
+      save.write();
+    }
+    return save.data.onlineName;
+  });
   let boardTab = 'city';
   let lastPlace = null;
   const daily = createDaily(save, { allStarsFound: () => save.data.tokens.length >= missions.tokens.length });
@@ -497,6 +505,7 @@ async function boot() {
     stats.bestCombo = Math.max(stats.bestCombo, s.bestCombo);
     save.write();
     lastPlace = s.freeRoam ? null : board.record(s, save.data.selected);
+    if (!s.freeRoam) board.submitWorld(s, save.data.selected);
     return isBest;
   }
 
@@ -724,8 +733,8 @@ async function boot() {
     'garage-back': toMenu,
     menu: toMenu,
     howto: () => openModal('howto'),
-    board() {
-      boardTab = 'city';
+    board(tab) {
+      boardTab = tab || 'world';
       board.render(boardTab);
       openModal('board');
     },
@@ -1218,7 +1227,7 @@ async function boot() {
   // Inspection hooks for automated tests (only with ?debug in the URL)
   if (new URLSearchParams(location.search).has('debug')) {
     window.__game = {
-      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio, versus, ramps, daily, online, board, platform,
+      player, missions, traffic, city, save, renderer, scene, rig, props, environment, particles, guide, audio, versus, ramps, daily, online, board, platform, cloud,
       get target() { return target; },
       freeze(value) { frozen = value; },
       step(dt) { frame(dt); },

@@ -40,7 +40,15 @@ async function open(label) {
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && errors.push(`${label}: ${m.text()}`));
-  await page.setViewport({ width: 1280, height: 720 });
+  // Two full games share one test machine: keep each light (Low graphics, small window)
+  await page.evaluateOnNewDocument(() => {
+    try {
+      if (!localStorage.getItem('deliveryRush3D.v1')) localStorage.setItem('deliveryRush3D.v1', JSON.stringify({ settings: { quality: 'low' } }));
+    } catch {
+      // no storage yet
+    }
+  });
+  await page.setViewport({ width: 960, height: 540 });
   await page.goto(url, { timeout: 120000 });
   await page.waitForFunction('window.__game && getComputedStyle(document.getElementById("loading")).visibility === "hidden"', { timeout: 120000 });
   page.g = (expr) => page.evaluate(expr);
@@ -62,11 +70,17 @@ try {
   await host.tap('#menu [data-action="online"]');
   check(await host.g('__game.mode') === 'lobby' && await host.g('document.getElementById("online").classList.contains("show")'), 'Online opens the lobby');
   check(/^\w+ \w+ \d\d$/.test(await host.g('document.getElementById("on-name").textContent')), 'player gets a ready-made name');
+  // ROOM_MODE=cloud (Firebase) or direct (player-hosted); unset lets the game choose
+  const MODE = process.argv.includes('--cloud') ? 'cloud' : process.argv.includes('--direct') ? 'direct' : process.env.ROOM_MODE;
+  if (MODE) await host.g(`window.__roomMode = '${MODE}'`);
   await host.tap('#online [data-action="on-create"]');
-  const made = await host.until('/^[A-Z0-9]{5}$/.test(document.getElementById("on-code").textContent) && !document.getElementById("on-room-view").hidden');
+  const made = await host.until('/^[A-Z0-9]{5}$/.test(document.getElementById("on-code").textContent) && !document.getElementById("on-room-view").hidden', 45000);
+  if (!made) console.log('  status:', await host.g('document.getElementById("on-status").textContent'));
   const code = await host.g('document.getElementById("on-code").textContent');
   check(made, 'host creates a room with a code', code);
   check(await host.g('document.getElementById("on-begin").disabled'), 'start waits for a second player');
+  const transport = await host.g('__game.online.transport');
+  check(!MODE || transport === MODE, `room runs on ${MODE || 'the automatic choice'}`, `${transport}, shown as "${await host.g('document.getElementById("on-mode").textContent')}"`);
 
   await guest.tap('#menu [data-action="online"]');
   await guest.type('#on-code-input', 'ZZZZ9');
@@ -76,7 +90,9 @@ try {
   await guest.g('document.getElementById("on-code-input").value = ""');
   await guest.type('#on-code-input', code.toLowerCase());
   await guest.tap('#online [data-action="on-join"]');
-  check(await guest.until('document.querySelectorAll("#on-players li:not(.empty)").length === 2'), 'guest joins by code and sees both players');
+  check(await guest.until('document.querySelectorAll("#on-players li:not(.empty)").length === 2', 45000), 'guest joins by code and sees both players',
+    await guest.g('document.getElementById("on-status").textContent'));
+  check(await guest.g('__game.online.transport') === transport, 'guest finds the room on the same service', await guest.g('__game.online.transport'));
   check(await host.until('document.querySelectorAll("#on-players li:not(.empty)").length === 2 && !document.getElementById("on-begin").disabled'), 'host sees the guest and can start');
   check(await guest.g('getComputedStyle(document.getElementById("on-begin")).display === "none" && getComputedStyle(document.getElementById("on-wait")).display !== "none"'), 'guest waits for the host');
   await host.screenshot({ path: join(shots, 'lobby-host.png') });
@@ -129,9 +145,11 @@ try {
   const pickStart = Date.now();
   await guest.g(`__game.player.place(${job.x}, ${job.z}, 0)`);
   check(await guest.until(`(__game.online.state.players.find((p) => p.id === __game.online.state.me) || {}).carried?.id === ${job.id}`, 5000), 'guest picks up a parcel');
+  const seenMs = Date.now() - pickStart;
+  check(seenMs < 800, 'the guest sees the pickup straight away', `${seenMs} ms`);
+  check(await host.until(`__game.online.state.players.some((p) => p.id !== 'host' && p.carried?.id === ${job.id})`, 6000), 'host records the pickup');
   const pickMs = Date.now() - pickStart;
-  check(pickMs < 1500, 'pickup is confirmed quickly', `${pickMs} ms`);
-  check(await host.until(`__game.online.state.players.some((p) => p.id !== 'host' && p.carried?.id === ${job.id})`, 3000), 'host records the pickup');
+  check(pickMs < (transport === 'cloud' ? 3500 : 1500), 'and confirms it quickly', `${pickMs} ms`);
   check(await host.until(`__game.online.state.jobs.length === 5 && !__game.online.state.jobs.some((j) => j.id === ${job.id})`, 3000), 'a new parcel replaces it for everyone');
   check(await guest.until('__game.online.state.jobs.length === 5'), 'guest sees the refilled parcels');
 
