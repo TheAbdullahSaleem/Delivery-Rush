@@ -225,24 +225,24 @@
     <div class="card dialog">
       <h2>Time's up!</h2>
       <p class="ot-stats"><b id="ot-count">0</b> delivered · <b id="ot-earned">$0</b> earned</p>
-      <p>Keep driving? You get one overtime per shift.</p>
+      <p>Want an overtime!,You should do another shift 😎</p>
       <button class="btn primary" data-action="overtime-yes"><svg class="i"><use href="#i-clock"/></svg>Keep going +30s</button>
-      <button class="btn" data-action="overtime-no">Finish shift</button>
+      <button class="btn" data-action="overtime-no">Finish the shift, Now?</button>
     </div>
   </section>
 
   <!-- Results -->
   <section id="results" class="screen modal">
     <div class="card dialog wide">
-      <h2 id="r-title">Time's up!</h2>
+      <h2 id="r-title">Time is up already!. Maybe try doing another shift</h2>
       <div id="r-rating" class="rating"></div>
       <div class="r-earn"><svg class="i"><use href="#i-coin"/></svg><span id="r-earn">$0</span></div>
-      <div id="r-best" class="ribbon">New best!</div>
+      <div id="r-best" class="ribbon">WOWOWOW You just broke your own world record </div>
       <dl class="r-grid">
-        <div><dt>Deliveries</dt><dd id="r-deliveries"></dd></div>
+        <div><dt>Deliveries Done</dt><dd id="r-deliveries"></dd></div>
         <div><dt>Best combo</dt><dd id="r-combo"></dd></div>
         <div><dt>Near misses</dt><dd id="r-near"></dd></div>
-        <div><dt>Stars found</dt><dd id="r-stars"></dd></div>
+        <div><dt>Stars collected</dt><dd id="r-stars"></dd></div>
       </dl>
       <div class="r-xp">
         <div class="row between"><span>Level <b data-bind="level">1</b></span><span class="hint" data-bind="xptext"></span></div>
@@ -264,7 +264,7 @@
   <!-- Split-screen results -->
   <section id="vs-results" class="screen modal">
     <div class="card dialog wide">
-      <h2 id="vs-winner">Player 1 wins!</h2>
+      <h2 id="vs-winner">Player 1 wins! (player 2 should practice more)</h2>
       <div class="vs-scores">
         <div class="vs-score" id="vs-r-card-0"><span class="vs-tag">P1</span><b id="vs-r-money-0">$0</b><small id="vs-r-count-0"></small></div>
         <div class="vs-score" id="vs-r-card-1"><span class="vs-tag">P2</span><b id="vs-r-money-1">$0</b><small id="vs-r-count-1"></small></div>
@@ -281,14 +281,14 @@
   <section id="online" class="screen modal">
     <div class="card dialog wide">
       <h2>Online race</h2>
-      <p class="hint on-intro">Race up to 3 friends for the same parcels. Most money after 3 minutes wins.</p>
-      <div class="row between on-name-row"><span>You are <b id="on-name"></b></span><button class="link" data-action="on-shuffle">New name</button></div>
+      <p class="hint on-intro">Race up to 3 friends for the same parcels. Friend with most money after 3 minutes wins.</p>
+      <div class="row between on-name-row"><span>Maybe, You are <b id="on-name"></b></span><button class="link" data-action="on-shuffle">New name</button></div>
       <div id="on-start-view" class="on-view">
         <button class="btn primary" data-action="on-create"><svg class="i"><use href="#i-globe"/></svg>Create a room</button>
         <div class="on-join"><input id="on-code-input" maxlength="5" placeholder="Room code" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn blue" data-action="on-join">Join</button></div>
       </div>
       <div id="on-room-view" class="on-view" hidden>
-        <div class="on-code-box"><div><small>Room code · <span id="on-mode"></span></small><b id="on-code">-----</b></div><button class="btn" data-action="on-copy">Copy invite</button></div>
+        <div class="on-code-box"><div><small>Secret Room code · <span id="on-mode"></span></small><b id="on-code">-----</b></div><button class="btn" data-action="on-copy">Copy invite</button></div>
         <ul id="on-players" class="on-players"></ul>
         <p id="on-hint" class="hint"></p>
         <button id="on-begin" class="btn primary" data-action="on-begin"><svg class="i"><use href="#i-play"/></svg>Start race</button>
@@ -303,7 +303,7 @@
   <section id="online-menu" class="screen modal">
     <div class="card dialog">
       <h2>Race menu</h2>
-      <p>The race keeps going for everyone while this is open.</p>
+      <p>The race keeps going for everyone while this is open.(You are not a V.I.P)</p>
       <button class="btn primary" data-action="close-modal"><svg class="i"><use href="#i-play"/></svg>Back to the race</button>
       <button class="btn" data-action="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
       <button class="btn red" data-action="on-leave"><svg class="i"><use href="#i-exit"/></svg>Leave race</button>
@@ -313,10 +313,10 @@
   <!-- Online results -->
   <section id="online-results" class="screen modal">
     <div class="card dialog wide">
-      <h2 id="on-winner">You win!</h2>
+      <h2 id="on-winner">You won! (Be careful I am chasing you)</h2>
       <ol id="on-ranking" class="on-ranking"></ol>
       <button id="on-again" class="btn primary" data-action="on-again"><svg class="i"><use href="#i-redo"/></svg>Race again</button>
-      <p id="on-again-wait" class="hint">Waiting for the host to start another race…</p>
+      <p id="on-again-wait" class="hint">Waiting for the host to start another race…(He is a real V.I.P)</p>
       <button class="btn" data-action="on-leave"><svg class="i"><use href="#i-home"/></svg>Leave room</button>
     </div>
   </section>
@@ -335,7 +335,7 @@
         <ol id="board-world-list" class="board-list scroll"></ol>
       </div>
       <div id="board-city" class="board-view">
-        <p class="hint">Your best shifts against the city's top couriers. Climb to #1!</p>
+        <p class="hint">Your best shifts against the city's top couriers. Climb to #1!(I challenge YOU)</p>
         <ol id="board-list" class="board-list scroll"></ol>
       </div>
       <div id="board-online" class="board-view" hidden>
@@ -358,9 +358,9 @@
       <h2>How to play</h2>
       <div class="scroll">
         <ol class="steps">
-          <li>Drive into a beam with a box over it to pick up a parcel.</li>
+          <li>Drive into a beam with a box over it to pick up a parcel.(or if you dont want to play the game according to rules like me then maybe try crashing in the pedestrians)</li>
           <li>The arrow points straight at your destination. The mini-map shows the road route.</li>
-          <li>Every pickup and delivery adds time, and when the clock hits zero you get one overtime.</li>
+          <li>Every pickup and delivery adds time, and when the clock hits zero you get one overtime. But if you do really well you may get two overtimes</li>
           <li>Golden parcels appear now and then: grab them fast for 2.5× pay.</li>
           <li>Deliver again quickly to build a combo, up to 2.5× pay.</li>
           <li>Hit the yellow ramps in the parks and the plaza at speed for big air: it pays a bonus and refills nitro.</li>
@@ -369,8 +369,8 @@
         </ol>
         <div class="legend">
           <span><i style="background:#ffb21e"></i>Standard</span>
-          <span><i style="background:#ff4fa3"></i>Express: be quick</span>
-          <span><i style="background:#35d6ff"></i>Fragile: don't crash</span>
+          <span><i style="background:#ff4fa3"></i>Express: be quick(But careful)</span>
+          <span><i style="background:#35d6ff"></i>Fragile: don't crash(if you do then remember why the package you got at home was broken)</span>
           <span><i style="background:#47e27a"></i>Drop-off</span>
         </div>
         <div class="keys">
@@ -386,16 +386,16 @@
           <div><kbd>M</kbd> Mute</div>
           <div class="wide"><b>2 Players:</b> P1 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>Space</kbd> drift <kbd>Left Shift</kbd> nitro · P2 arrows <kbd>Enter</kbd> drift <kbd>Right Shift</kbd> nitro. Game controllers work too.</div>
         </div>
-        <p class="hint">Drifting and near misses refill nitro. 25 gold stars are hidden around the island, with a big bonus for finding them all.</p>
+        <p class="hint">Drifting and near misses refill nitro. 25 gold stars are hidden around the island, with a big bonus for finding them all. Try finding all 25 (its not a child's play)</p>
       </div>
-      <button class="btn primary" data-action="close-modal">Got it</button>
+      <button class="btn primary" data-action="close-modal">Got it(And if you did'nt then just forget it)</button>
     </div>
   </section>
 
   <!-- Settings -->
   <section id="settings" class="screen modal">
     <div class="card dialog">
-      <h2>Settings</h2>
+        <h2>Settings</h2>
       <button class="btn" data-action="controls"><svg class="i"><use href="#i-steer"/></svg>Phone controls</button>
       <label class="field">Sound effects<input type="range" id="s-sfx" min="0" max="1" step="0.05"></label>
       <label class="field">Music<input type="range" id="s-music" min="0" max="1" step="0.05"></label>
@@ -408,16 +408,16 @@
       <label class="field">Camera
         <select id="s-camera"><option value="0">Chase</option><option value="1">High chase</option><option value="2">Top down</option></select>
       </label>
-      <label class="field">Screen shake<input type="checkbox" id="s-shake"></label>
-      <button class="btn primary" data-action="close-modal">Done</button>
-      <button class="link" data-action="reset" id="s-reset">Reset progress</button>
+      <label class="field">Screen shake(to shake your screen)<input type="checkbox" id="s-shake"></label>
+      <button class="btn primary" data-action="close-modal">Done (Not done)</button>
+      <button class="link" data-action="reset" id="s-reset">Reset progress (Don't You dare press this)</button>
     </div>
   </section>
 
   <!-- Daily bonus and challenges -->
   <section id="daily" class="screen modal">
     <div class="card dialog wide">
-      <h2>Daily rewards</h2>
+      <h2>Daily rewards(just for you)</h2>
       <div id="daily-bonus" class="daily-bonus" hidden></div>
       <div class="daily-days" data-bind="days"></div>
       <h3>Today's challenges</h3>
@@ -437,11 +437,11 @@
         <button class="steer-card" data-action="pick-steer" data-id="wheel"><svg class="i"><use href="#i-steer"/></svg><b>Wheel</b><small>Turn an on-screen steering wheel</small></button>
         <button class="steer-card" data-action="pick-steer" data-id="tilt"><svg class="i"><use href="#i-tilt"/></svg><b>Tilt</b><small>Turn the phone itself</small></button>
       </div>
-      <label class="field">Auto accelerate<input type="checkbox" id="s-autogas"></label>
+      <label class="field">Auto accelerate(be careful when doing this)<input type="checkbox" id="s-autogas"></label>
       <label class="field">Button size
         <select id="s-size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select>
       </label>
-      <label class="field">Left-handed (swap sides)<input type="checkbox" id="s-swap"></label>
+      <label class="field">Left-handed {swap sides}(if you want to)<input type="checkbox" id="s-swap"></label>
       <button class="btn primary" data-action="controls-done" id="controls-done">Done</button>
     </div>
   </section>
@@ -450,13 +450,13 @@
   <section id="confirm" class="screen modal">
     <div class="card dialog">
       <h2>Reset progress?</h2>
-      <p>Your money, vehicles, upgrades and records will be deleted.</p>
-      <button class="btn red" data-action="confirm-yes">Delete it all</button>
+      <p>Your money, vehicles, upgrades and records will be deleted.(They will be vanished or maybe i will steal them from your account to mine)</p>
+      <button class="btn red" data-action="confirm-yes">Delete it all(You just vanished all of the work you did)</button>
       <button class="btn primary" data-action="confirm-no">Cancel</button>
     </div>
   </section>
 
-  <div id="lost">Restoring graphics… if this stays, reload the page.</div>
+  <div id="lost">Restoring graphics… if this stays, reload the page.(or i will kill you /j)</div>
   <noscript><p class="fatal">Delivery Rush 3D needs JavaScript.</p></noscript>
   <script src="dist/game.js"></script>
 </body>
